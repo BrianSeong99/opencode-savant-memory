@@ -1,0 +1,14 @@
+{
+  "name": "opencode-savant-memory",
+  "version": "0.1.0",
+  "description": "Long-horizon memory for OpenCode: keeps the full task history and lets SubQ Savant (4M context) replace compaction and answer recall questions.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.5.0",
+    "effect": "*"
+  }
+}
