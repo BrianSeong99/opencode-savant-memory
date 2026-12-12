@@ -22,6 +22,22 @@ Call \`memory_recall\` with a specific question:
 - when you are unsure what the user asked for or decided earlier.
 Recall answers cite history entries like [#42]. A recall call takes several seconds, so ask focused questions rather than calling it every step.`
 
+const SWARM_INSTRUCTIONS = `This memory is shared by every agent working on this task: the main agent and all subagents running in parallel. Everything each of you does is recorded into it as you work.
+- Use \`memory_post\` to tell the others something short and important: what you are taking on ("claiming: src/auth/*"), a finding, a decision, or a warning ("do not upgrade lodash, it breaks the build").
+- Before starting a piece of work, ask \`memory_recall\` whether another agent already did it, is doing it, or found it fails.
+- When you spawn subagents, they receive a briefing from the shared memory automatically, so your task prompt can stay short.`
+
+const BRIEFING_QUESTION = (agent: string, task: string) => `A new subagent (${agent}) is starting in parallel with others. Its task:
+<task>
+${task.slice(0, 6000)}
+</task>
+Brief it from the shared history. Be short (under 400 words), specific, and cite entries. Include only what matters for this task:
+- user rules and preferences that apply to it;
+- related work other agents have done, are claiming, or found (so it does not duplicate or conflict);
+- approaches already tried for this area that failed, and why;
+- relevant decisions and their reasons.
+If nothing in the history bears on this task, say so in one line.`
+
 const HANDOVER_QUESTION = (agent: string) => `The working agent (${agent}) has run out of context and its window is about to be cleared.
 Write the hand-over note it will continue from. Use exactly these sections, be specific (paths, names, commands, numbers), and cite entries:
 ## Goal
@@ -60,6 +76,10 @@ export default Plugin.define({
       timeoutMs: opts.timeoutMs ?? 300_000,
     }
 
+    // Swarm mode: subagents get a briefing from the shared memory when they start, and can post notes to each other.
+    const swarm: boolean = (process.env.SAVANT_MEMORY_SWARM ?? String(opts.swarm ?? "true")) !== "false"
+    const briefed = new Set<string>()
+
     const stores = new Map<string, MemoryStore>()
     const roots = new Map<string, string>()
     const events = (root: string, row: Record<string, unknown>) =>
@@ -94,8 +114,31 @@ export default Plugin.define({
 
     // Before every model request: log anything new, and tell the agent about its memory.
     await ctx.session.hook("context", async (event: any) => {
-      await record(String(event.sessionID), String(event.agent), event.messages)
-      if (mode === "memory") event.system.push({ type: "text", text: INSTRUCTIONS })
+      const sessionID = String(event.sessionID)
+      const agent = String(event.agent)
+      const { root, store } = await record(sessionID, agent, event.messages)
+      if (mode !== "memory") return
+      event.system.push({ type: "text", text: swarm ? `${INSTRUCTIONS}\n\n${SWARM_INSTRUCTIONS}` : INSTRUCTIONS })
+
+      // A subagent's first request: feed it from the shared memory before it starts.
+      if (!swarm || root === sessionID || briefed.has(sessionID) || !savant.apiKey) return
+      briefed.add(sessionID)
+      const task = event.messages
+        .filter((m: any) => m.role === "user")
+        .map((m: any) => (Array.isArray(m.content) ? m.content.filter((p: any) => p.type === "text").map((p: any) => p.text).join("\n") : String(m.content ?? "")))
+        .join("\n")
+      const history = store.transcript(maxChars)
+      try {
+        const answer = await askSavant(savant, history.text, BRIEFING_QUESTION(agent, task))
+        if (answer.text)
+          event.system.push({
+            type: "text",
+            text: `${MARKER}\nBriefing from the shared memory (${history.total} entries, written by Savant):\n\n${answer.text}`,
+          })
+        events(root, { type: "briefing", session: sessionID, agent, entries: history.total, ms: answer.ms, usage: answer.usage })
+      } catch (error) {
+        events(root, { type: "briefing-error", session: sessionID, agent, error: String(error) })
+      }
     })
 
     if (mode !== "memory") return
@@ -148,6 +191,30 @@ export default Plugin.define({
           return { output: { answer: text }, content: text }
         },
       })
+      if (swarm)
+        tools.add({
+          name: "memory_post",
+          options: { codemode: false },
+          description:
+            "Post a short note to the memory shared by every agent on this task: what you are claiming, a finding, a decision, or a warning. Returns the latest notes from other agents.",
+          input: Schema.Struct({
+            note: Schema.String.annotate({ description: "One or two sentences, e.g. 'claiming: src/parser/*' or 'tests in api/ need DB_URL set'" }),
+          }),
+          output: Schema.Struct({ recent: Schema.String }),
+          execute: async ({ note }: { note: string }, tool: any) => {
+            const sessionID = String(tool.sessionID)
+            const { root, store } = await storeFor(sessionID)
+            const entry = store.addNote(note.slice(0, 2000), sessionID, String(tool.agent))
+            events(root, { type: "note", session: sessionID, agent: String(tool.agent), n: entry.n })
+            const recent = store
+              .notes(20)
+              .filter((e) => e.n !== entry.n)
+              .map((e) => `[#${e.n}] ${e.agent} ${e.session.slice(-6)}: ${e.text}`)
+              .join("\n")
+            const text = `Posted as [#${entry.n}].${recent ? `\nOther notes:\n${recent}` : ""}`
+            return { output: { recent }, content: text }
+          },
+        })
     })
   },
 })

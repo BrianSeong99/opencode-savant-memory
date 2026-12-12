@@ -10,6 +10,11 @@ This plugin keeps everything instead:
 2. **Replaces compaction.** When OpenCode's window fills, Savant reads the *complete* raw history (not just what is left in the window) and writes the hand-over note the agent continues from: goal, user rules, done, tried-and-failed, decisions, current state, next steps.
 3. **Adds a `memory_recall` tool** that any agent or subagent can call ("was this fix already tried?", "what did the user say about migrations?"). Savant answers from the full history with `[#n]` citations.
 
+### Two modes
+
+- **Single agent:** one agent with complete memory. Compaction no longer loses details, and the agent can ask its past.
+- **Swarm (default on):** the main agent and every parallel subagent read from and write into **one shared memory**. When a subagent starts, Savant reads the shared history and briefs it on its task: rules, what other agents did or claimed, what already failed. Agents can post short notes to each other with `memory_post` ("claiming src/auth/*", "lodash upgrade breaks the build"), and ask `memory_recall` about each other's work. Turn it off with `SAVANT_MEMORY_SWARM=false`.
+
 Because the log only grows at the end, the prompt prefix stays the same between calls, so Savant's prompt cache keeps hitting. In the smoke test, recall over 83K tokens of history took 4.2 s with 99.8% of the prompt served from cache.
 
 ## Install
@@ -31,6 +36,7 @@ Environment variables (or plugin `options` in `opencode.json`):
 | `SUBQ_API_KEY` | — | SubQ API key. Without it, the plugin only records and OpenCode compacts as usual. |
 | `SAVANT_MEMORY_MODE` | `memory` | `memory` = full plugin; `record` = log only (benchmark baseline); `off` |
 | `SAVANT_MEMORY_MODEL` | `subq-savant-latest` | Memory model |
+| `SAVANT_MEMORY_SWARM` | `true` | Brief subagents from the shared memory and add `memory_post` |
 | `SAVANT_MEMORY_DIR` | `.opencode/savant-memory` | Where logs (`<session>.jsonl`) and metrics (`<session>.events.jsonl`) go |
 
 ## Files

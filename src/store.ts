@@ -138,13 +138,26 @@ export class MemoryStore {
     return Boolean(text)
   }
 
+  /** Adds a note an agent posted for the rest of the swarm (a claim, a finding, a warning). */
+  addNote(text: string, session: string, agent: string) {
+    const entry: Entry = { n: this.entries.length + 1, t: Date.now(), session, agent, role: "note", text }
+    this.entries.push(entry)
+    appendFileSync(this.file, JSON.stringify(entry) + "\n")
+    return entry
+  }
+
+  /** Notes posted so far, newest last. */
+  notes(limit = 50): Entry[] {
+    return this.entries.filter((e) => e.role === "note").slice(-limit)
+  }
+
   /**
    * The whole history as one transcript. When it would pass `maxChars`, the oldest entries are dropped, which is the
    * only case where the cached prefix changes.
    */
   transcript(maxChars: number): { text: string; first: number; total: number } {
     const blocks = this.entries.map((e) => {
-      const who = e.role === "user" ? "USER" : e.role === "assistant" ? "AGENT" : "TOOL"
+      const who = e.role === "user" ? "USER" : e.role === "assistant" ? "AGENT" : e.role === "note" ? "NOTE" : "TOOL"
       const where = e.agent && e.agent !== "build" ? ` (${e.agent} ${e.session.slice(-6)})` : ""
       return `[#${e.n}] ${who}${where}\n${e.text}\n`
     })
