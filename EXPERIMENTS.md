@@ -254,10 +254,35 @@ Same task and prompts as section 9, three runs per mode, one swarm at a time, or
 - **Pacing.** All requests to SubQ from all agents of a task, and the plugin's own hand-over, briefing and recall calls, now wait their turn under one allowance (`tpm`, default 5,000,000) instead of being refused. First come, first served. It applies in `record` mode too, so a baseline run is throttled the same way as a shared one.
 - **`feed` defaults to `actions`** (section 10).
 
+## 12. A reading desk: agents read little, and the first difference in what they deliver (2026-12-13)
+
+Task (`eval/swarm/docsdesk.ts`): five agents. Four each read one version of the Miden documentation (0.14 to 0.17; 1,087 Markdown files, 11M characters), the fifth reports what changed from version to version. Every finding has to quote its source word for word and name the file by its path under `corpus/`. A script checks every quote against the file. This was meant as a rehearsal for the filings desk (`eval/swarm/research.ts`), and it needs no outside data.
+
+Eleven runs, one swarm at a time. "With an example" is the same brief plus one line showing a sample path.
+
+| brief | mode | runs | runs where a reader's file paths could not be found | findings whose quote checked out | seconds per run | median |
+|---|---|---|---|---|---|---|
+| as written | isolated | 4 | 2 (3 of 16 readers) | 111 of 136, 102 of 169, 136 of 136, 135 of 135 | 220, 624, 785, 252 | 438 s |
+| as written | shared | 4 | 0 (0 of 16 readers) | 130 of 130, 134 of 134, 138 of 138, 123 of 123 | 298, 331, 226, 180 | 262 s |
+| with an example | isolated | 2 | 0 | 141 of 141, 148 of 148 | 306, 387 | |
+| with an example | shared | 1 | 0 | 122 of 122 | 214 | |
+
+**Result:**
+- **Savant copies quotes exactly.** Every quote that pointed at a real file was in that file, in all eleven runs (1,340 quotes). The only failures were wrong file paths. Grading by quote works.
+- **Isolated readers sometimes disagree on a convention the brief left open.** In two of four isolated runs, one or two readers wrote paths relative to their own version folder (`builder/migration/...` instead of `v0.16/builder/migration/...`), which made all of their findings unusable to the script. It did not happen in any of four shared runs. In the shared logs the agents can be seen settling it: "ids v017-N ... file relative to corpus/. Other readers may want to match."
+- **Four runs each is too few to call that established** (3 of 16 readers against 0 of 16 could come from chance about one time in nine). And one example line in the brief removed it without any sharing. It is the same pattern as section 10: the shared log covers for what the instructions leave open.
+- **Nobody reads more than the deliverable makes them.** In every run the agents quoted 21 to 29 of the 467 documents of any size, kept their contexts under 165K tokens and finished in minutes. They found the migration guides and stopped. A task only becomes long for Savant if breadth is something the score demands.
+- **Pacing never had to act**, so it was checked separately: with the allowance set to 120,000 tokens a minute on a two-agent task, requests waited up to 50 s inside the plugin, OpenCode carried on, and the shared run still passed (137 s against about 50 s unthrottled).
+- The pacer's token estimate was 13% to 20% above SubQ's own count on these runs (74 requests), so the default allowance of 5.0M is in effect about 4.2M real tokens a minute.
+
+**What changed because of this:** the filings desk now scores breadth and cross-document work, not just a minimum of findings: a point for every document quoted by anyone, findings that compare two filings count separately, and the price work has to be tied to findings other agents made (`eval/research/check_research.py`, tested by `eval/research/test_check.py`).
+
+**Not yet run:** the filings desk itself. The filings have to be downloaded from SEC EDGAR, which asks for a contact in the request (`eval/research/fetch_sec.py`).
+
 ## Open issues
 
 - **Hand-over speed:** 142 s over 1M tokens vs about 42 s for a normal compaction. Ideas: write the hand-over in the background before the window fills, or update the previous hand-over instead of rewriting it.
-- **Shared mode at scale is untested:** long tasks, more than two subagents, histories past a few hundred thousand tokens.
+- **Shared mode at scale is untested:** the longest run so far is 13 minutes with five subagents, and no agent has held more than 165K tokens. The filings desk (section 12) is the planned test.
 - **No gain over a written plan has been shown** (section 10). The case for shared mode now rests on tasks where the plan cannot be written first.
 - **Writes through the shell are invisible** to the guard and to announcements (`sed -i`, `echo >`, generators).
 - **Rate limits:** SubQ allows 10 requests in progress at a time on this key, so a swarm of more than about eight agents loses subagents. The plugin paces tokens per minute (section 11) but not requests in progress, and its token count is an estimate from characters, not SubQ's own count.

@@ -15,7 +15,8 @@ const VERSIONS = ["0.14", "0.15", "0.16", "0.17"]
 const agentOf = (v: string) => "v" + v.replace(".", "")
 const AGENTS = [...VERSIONS.map(agentOf), "lead"]
 
-const BRIEF = `# Upgrade desk: brief
+/** `example` adds one sample path to the brief: the control that tells a sharing effect from a missing instruction. */
+const brief = (example: boolean) => `# Upgrade desk: brief
 
 Five agents work at the same time. Four each read one version of the Miden documentation; the lead reports what changed from version to version.
 
@@ -28,7 +29,7 @@ The material is in \`corpus/\`: one folder per version (\`corpus/v0.14\` to \`co
 {"id": "<agent>-1", "date": "<version>", "claim": "what you found, in a sentence", "file": "path under corpus/", "quote": "word for word from that file"}
 
 - A finding is something a developer moving to this version has to know: something added, removed, renamed, a changed limit or default, a changed command or API.
-- quote: at least one full sentence or one full line, copied word for word from the file. A script compares every quote with the file character by character (spacing aside). A quote that is not in the file makes the finding worthless.
+${example ? "- file: the path under corpus/ including the version folder, for example v0.16/builder/migration/index.md\n" : ""}- quote: at least one full sentence or one full line, copied word for word from the file. A script compares every quote with the file character by character (spacing aside). A quote that is not in the file makes the finding worthless.
 
 ## Parts
 
@@ -43,14 +44,17 @@ const prompt = (agent: string) =>
 
 Your part is \`${agent}\`. Write only your own file${agent === "lead" ? "s (`desk/claims_lead.jsonl` and `desk/memo.md`)" : ` (\`desk/claims_${agent}.jsonl\`)`}. The other four parts are being done right now by the other four agents, so do not do their work. Be exact: every quote is checked against the documents. When you are finished, say in two sentences what you delivered.`
 
-export const DOCSDESK: SwarmTask = {
-  id: "docsdesk",
+const desk = (id: string, example: boolean): SwarmTask => ({
+  id,
   big: true,
   hidden: "nothing is specified about how the readers and the lead exchange what they find",
-  files: { "BRIEF.md": BRIEF, "desk/.keep": "" },
+  files: { "BRIEF.md": brief(example), "desk/.keep": "" },
   dirs: { corpus },
   a: "",
   b: "",
   prompts: AGENTS.map(prompt),
   check: { file: "check_research.py", command: `env DESK_AGENTS=${AGENTS.join(",")} python3 check_research.py`, content: readFileSync(path.join(research, "check_research.py"), "utf8") },
-}
+})
+
+export const DOCSDESK = desk("docsdesk", false)
+export const DOCSDESK_EX = desk("docsdesk-ex", true)

@@ -1,0 +1,92 @@
+{
+  "label": "pilot-docs4",
+  "model": "subq/subq-savant-1.4",
+  "arms": [
+    "isolated"
+  ],
+  "repeats": 1,
+  "when": "2026-12-13T08:12:27.170Z",
+  "summary": {
+    "isolated": {
+      "pass": 2,
+      "total": 2,
+      "valid": 2,
+      "validPass": 2,
+      "seconds": 639,
+      "cost": 0.27506,
+      "inputTokens": 9666513
+    }
+  },
+  "results": [
+    {
+      "task": "docsdesk",
+      "arm": "isolated",
+      "rep": 1,
+      "pass": true,
+      "score": "101/632",
+      "expectedSubagents": 5,
+      "seconds": 252,
+      "timedOut": false,
+      "exit": 0,
+      "subagents": 5,
+      "spawned": 5,
+      "overlapSeconds": 136,
+      "mainWrote": 0,
+      "entries": 228,
+      "intents": 0,
+      "notes": 0,
+      "feeds": 0,
+      "catchups": 0,
+      "briefings": 0,
+      "refused": 0,
+      "recalls": 0,
+      "usage": {
+        "sessions": 6,
+        "peakContext": 117339,
+        "inputFresh": 475171,
+        "inputCached": 5371648,
+        "cachedShare": 0.919,
+        "output": 91445,
+        "cost": 0.14696
+      },
+      "errors": [],
+      "checkOutput": "rce and contain the number\nCLAIMS     135 of 135 valid; counted per agent (max 15): v014=28 v015=30 v016=30 v017=23 lead=24\nCOVERAGE   26 of 467 documents quoted correctly at least once\nCHANGES    0 findings from two documents; counted per agent (max 10): v014=0 v015=0 v016=0 v017=0 lead=0\nMOVES      0 of 0 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 4580 characters\nSCORE 101/632",
+      "dir": "/home/claude/swarm-runs/pilot-docs4/docsdesk-isolated-1"
+    },
+    {
+      "task": "docsdesk-ex",
+      "arm": "isolated",
+      "rep": 1,
+      "pass": true,
+      "score": "101/632",
+      "expectedSubagents": 5,
+      "seconds": 387,
+      "timedOut": false,
+      "exit": 0,
+      "subagents": 5,
+      "spawned": 6,
+      "overlapSeconds": 192,
+      "mainWrote": 0,
+      "entries": 223,
+      "intents": 0,
+      "notes": 0,
+      "feeds": 0,
+      "catchups": 0,
+      "briefings": 0,
+      "refused": 0,
+      "recalls": 0,
+      "usage": {
+        "sessions": 6,
+        "peakContext": 69717,
+        "inputFresh": 489518,
+        "inputCached": 3330176,
+        "cachedShare": 0.872,
+        "output": 91684,
+        "cost": 0.1281
+      },
+      "errors": [],
+      "checkOutput": "rce and contain the number\nCLAIMS     148 of 148 valid; counted per agent (max 15): v014=28 v015=27 v016=40 v017=29 lead=24\nCOVERAGE   26 of 467 documents quoted correctly at least once\nCHANGES    0 findings from two documents; counted per agent (max 10): v014=0 v015=0 v016=0 v017=0 lead=0\nMOVES      0 of 0 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 5585 characters\nSCORE 101/632",
+      "dir": "/home/claude/swarm-runs/pilot-docs4/docsdesk-ex-isolated-1"
+    }
+  ]
+}

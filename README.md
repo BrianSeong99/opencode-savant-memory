@@ -94,7 +94,7 @@ Files in the log folder:
 
 - The guard and the announcements only see OpenCode's `edit`, `write` and `patch` tools. A file changed through the shell (`sed -i`, a generator, `git checkout`) is invisible to them.
 - Hand-overs over a very long history are slow: 142 s over 1M tokens in my test, against about 42 s for a normal compaction.
-- Shared mode has been tested with two and five subagents on tasks of one to seven minutes, nothing longer.
+- Shared mode has been tested with two and five subagents on tasks of one to thirteen minutes, nothing longer.
 - SubQ allows 5.5M tokens a minute on my key, cached tokens included, and 10 requests in progress at a time. The plugin paces tokens per minute across all agents of a task (its count is an estimate from characters). It does not limit requests in progress, so keep a swarm to about eight agents.
 - On a task whose interfaces can be written down before the agents start, a written plan did as well as shared mode and cost less (see Results).
 
@@ -124,7 +124,9 @@ On a harder five-agent task (one trading desk in five parts, checked to the cent
 
 Shared mode beats isolated agents clearly. It does not beat a plan written up front: those overlap, and the plan is cheaper.
 
-On the two-agent tasks the difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. What shared mode saves is the time they spend doing that. Where it should matter most is work that cannot be planned first, because what one agent needs is something another finds out halfway through. That test is in progress. For now shared mode is opt-in.
+On a reading task (five agents over four versions of a documentation set, every finding quoted word for word and checked by script, four runs per mode): in two of four isolated runs a reader named its files in a way the others did not, which made all its findings unusable; that did not happen in four shared runs, and one example line in the brief also prevented it. Median time 438 s isolated, 262 s shared. Four runs is too few to call the difference established.
+
+On the two-agent tasks the difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. What shared mode saves is the time they spend doing that. Where it should matter most is work that cannot be planned first, because what one agent needs is something another finds out halfway through. A longer test of that (seven agents over a year of SEC filings) is built but not yet run. For now shared mode is opt-in.
 
 ## Development
 
