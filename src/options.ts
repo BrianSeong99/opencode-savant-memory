@@ -16,7 +16,7 @@ export interface Options {
    * "off": agents share nothing.
    */
   swarm: "shared" | "briefing" | "off"
-  /** In shared mode, what others' work an agent is shown. "all": everything. "actions": everything except tool results. "auto": by window size. */
+  /** In shared mode, what others' work an agent is shown. "actions" (default): everything except tool results. "all": everything. "auto": "all" on a long window. */
   feed: "all" | "actions" | "auto"
   /** In shared mode, how a subagent starts. "full": the raw log so far. "briefing": Savant's summary. "none". "auto": by window size. */
   catchup: "full" | "briefing" | "none" | "auto"
@@ -33,6 +33,11 @@ export interface Options {
   /** Upper bound on a subagent's raw catch-up, in characters. The window-based limit applies when it is smaller. */
   catchupMaxChars: number
   briefingTimeoutMs: number
+  /**
+   * Tokens per minute that all agents of a task together may send to SubQ. Requests wait their turn instead of
+   * being refused. SubQ's own limit was measured at 5.5M a minute, cached tokens included. 0 turns this off.
+   */
+  tpm: number
   redact: boolean
   redactPatterns: string[]
   savant: SavantOptions
@@ -79,7 +84,9 @@ export function resolveOptions(raw: Record<string, any> | undefined, env: Record
   return {
     mode: pick("mode", env.SAVANT_MEMORY_MODE ?? opts.mode, ["memory", "record", "off"] as const, "memory"),
     swarm,
-    feed: pick("feed", env.SAVANT_MEMORY_FEED ?? opts.feed, ["all", "actions", "auto"] as const, "auto"),
+    // "actions" by default: in five-agent runs the full feed was no faster, and every token an agent is shown counts
+    // against SubQ's per-minute limit on every later request it makes.
+    feed: pick("feed", env.SAVANT_MEMORY_FEED ?? opts.feed, ["all", "actions", "auto"] as const, "actions"),
     catchup: pick("catchup", env.SAVANT_MEMORY_CATCHUP ?? opts.catchup, ["full", "briefing", "none", "auto"] as const, "auto"),
     guard: flag("guard", env.SAVANT_MEMORY_GUARD ?? opts.guard, swarm !== "off"),
     announce: flag("announce", env.SAVANT_MEMORY_ANNOUNCE ?? opts.announce, swarm === "shared"),
@@ -90,6 +97,7 @@ export function resolveOptions(raw: Record<string, any> | undefined, env: Record
     feedMaxChars: number("feedMaxChars", opts.feedMaxChars, 2_000_000, 1),
     catchupMaxChars: number("catchupMaxChars", opts.catchupMaxChars, 6_000_000, 1),
     briefingTimeoutMs: number("briefingTimeoutMs", opts.briefingTimeoutMs, 90_000, 1),
+    tpm: number("tpm", env.SAVANT_MEMORY_TPM ?? opts.tpm, 5_000_000),
     redact: flag("redact", env.SAVANT_MEMORY_REDACT ?? opts.redact, true),
     redactPatterns: Array.isArray(opts.redactPatterns) ? opts.redactPatterns.map(String) : [],
     savant: {

@@ -46,7 +46,8 @@ Every setting can be given as an option or as an environment variable. The envir
 | `swarm` | `SAVANT_MEMORY_SWARM` | `briefing` | How agents on one task share. `briefing`: a subagent starts with a short briefing written by Savant, and agents can post notes. `shared`: each agent is also shown what the others did since its last step. `off`: nothing is shared. |
 | `guard` | `SAVANT_MEMORY_GUARD` | on unless `swarm` is `off` | Refuse a write to a file another agent changed since this agent last read it. |
 | `announce` | `SAVANT_MEMORY_ANNOUNCE` | on in `shared` | Put a line with a short preview in the shared log before a file is written. |
-| `feed` | `SAVANT_MEMORY_FEED` | `auto` | In shared mode, what an agent is shown of the others' work. `all`: everything. `actions`: everything except tool results. `auto`: `all` when the agent's model reads 900K tokens or more, otherwise `actions`. |
+| `feed` | `SAVANT_MEMORY_FEED` | `actions` | In shared mode, what an agent is shown of the others' work. `actions`: everything except tool results. `all`: everything. `auto`: `all` when the agent's model reads 900K tokens or more, otherwise `actions`. |
+| `tpm` | `SAVANT_MEMORY_TPM` | `5000000` | Tokens per minute that all agents of a task together may send to SubQ. Requests wait their turn instead of being refused. `0` turns pacing off. |
 | `catchup` | `SAVANT_MEMORY_CATCHUP` | `auto` | In shared mode, how a subagent starts. `full`: the raw log so far. `briefing`: Savant's summary. `none`. `auto`: `full` on a long window, otherwise `briefing`. |
 | `apiKey` | `SUBQ_API_KEY` | | Your SubQ key. Without it the plugin still records, guards and shares; hand-overs fall back to OpenCode's own and recall says it is unavailable. |
 | `model` | `SAVANT_MEMORY_MODEL` | `subq-savant-latest` | The Savant model used for memory. |
@@ -94,7 +95,8 @@ Files in the log folder:
 - The guard and the announcements only see OpenCode's `edit`, `write` and `patch` tools. A file changed through the shell (`sed -i`, a generator, `git checkout`) is invisible to them.
 - Hand-overs over a very long history are slow: 142 s over 1M tokens in my test, against about 42 s for a normal compaction.
 - Shared mode has been tested with two and five subagents on tasks of one to seven minutes, nothing longer.
-- SubQ limits tokens per minute and, on my key, allows 10 requests in progress at a time. A swarm with more agents than that loses subagents to rate-limit errors. The plugin retries its own calls with backoff.
+- SubQ allows 5.5M tokens a minute on my key, cached tokens included, and 10 requests in progress at a time. The plugin paces tokens per minute across all agents of a task (its count is an estimate from characters). It does not limit requests in progress, so keep a swarm to about eight agents.
+- On a task whose interfaces can be written down before the agents start, a written plan did as well as shared mode and cost less (see Results).
 
 ## Results
 
@@ -110,9 +112,19 @@ All numbers and methods are in [EXPERIMENTS.md](EXPERIMENTS.md), including what 
 | median time per run | 78 s | 49.5 s |
 | cost | $0.228 | $0.197 |
 
-On a harder five-agent task (one trading desk in five parts, checked to the cent), every run in both modes was fully correct; shared mode took 47% less time and cost 49% less over two runs each.
+On a harder five-agent task (one trading desk in five parts, checked to the cent), three runs per mode:
 
-The difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. Shared runs did finish first in 15 of 20 pairs. That was not the thing being tested, so treat it as a lead. For now shared mode is opt-in.
+| | fully correct | median time | cost |
+|---|---|---|---|
+| isolated | 2 of 3 | 453 s | $0.113 |
+| isolated, coordinator writes the interfaces first | 3 of 3 | 223 s | $0.041 |
+| briefing and notes only | 3 of 3 | 321 s | $0.094 |
+| shared, without tool results (the default) | 3 of 3 | 177 s | $0.054 |
+| shared, everything | 3 of 3 | 188 s | $0.068 |
+
+Shared mode beats isolated agents clearly. It does not beat a plan written up front: those overlap, and the plan is cheaper.
+
+On the two-agent tasks the difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. What shared mode saves is the time they spend doing that. Where it should matter most is work that cannot be planned first, because what one agent needs is something another finds out halfway through. That test is in progress. For now shared mode is opt-in.
 
 ## Development
 

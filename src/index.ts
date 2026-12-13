@@ -4,6 +4,7 @@ import { Schema } from "effect"
 import { Feed, FEED_TAG } from "./feed.js"
 import { FileGuard, fileKey, readTarget, writePreview, writeTargets, type Verdict } from "./guard.js"
 import { budgets, resolveOptions } from "./options.js"
+import { Pacer, estimateTokens, isSavantModel } from "./pace.js"
 import {
   BRIEFING_HEADER,
   BRIEFING_QUESTION,
@@ -32,10 +33,12 @@ import { MARKER, MemoryStore, type Entry } from "./store.js"
  * swarm "shared": every agent is also shown what the others did since its last step, and writes are announced.
  * In both, a write to a file another agent changed since this agent last read it is refused once (the guard).
  *
+ * In every mode but "off", requests to SubQ from all agents of a task are paced under one tokens-per-minute allowance.
+ *
  * Nothing here may break a session: every hook catches its own errors and logs them to the events file. The one
  * deliberate exception is the guard, which fails a single tool call with a message the agent can act on.
  */
-export async function setup(ctx: any) {
+export async function setup(ctx: any, parts: { pacer?: Pacer } = {}) {
   const options = resolveOptions(ctx.options, process.env, ctx.location.directory)
   if (options.mode === "off") return
 
@@ -52,6 +55,8 @@ export async function setup(ctx: any) {
   const directories = new Map<string, string>()
   const members = new Map<string, Set<string>>()
   const windows = new Map<string, number | undefined>()
+  // One allowance for the whole process: SubQ counts tokens per API key, whichever agent sends them.
+  const pacer = parts.pacer ?? new Pacer(options.tpm)
 
   const events = (root: string | undefined, row: Record<string, unknown>) => {
     try {
@@ -134,6 +139,23 @@ export async function setup(ctx: any) {
     return value
   }
 
+  /** Holds a request to SubQ until the minute has room for it. */
+  const pace = async (root: string | undefined, event: any) => {
+    if (!(pacer.limit > 0) || !isSavantModel(event?.model)) return
+    try {
+      const tokens = estimateTokens(event.system, event.messages, event.tools)
+      const waitedMs = await pacer.take(tokens)
+      events(root, { type: "request", session: String(event.sessionID), agent: String(event.agent), tokens, waitedMs })
+    } catch (error) {
+      failed(root, "pace", error)
+    }
+  }
+  /** The plugin's own questions to Savant spend the same allowance. */
+  const ask: typeof askSavant = async (opts, history, question) => {
+    await pacer.take(estimateTokens(history, question)).catch(() => 0)
+    return askSavant(opts, history, question)
+  }
+
   const instructions = [
     MEMORY_INSTRUCTIONS(MARKER),
     ...(options.swarm === "briefing" ? [NOTES_INSTRUCTIONS] : []),
@@ -169,7 +191,7 @@ export async function setup(ctx: any) {
     if (savant.apiKey) {
       const history = store.transcript(options.maxHistoryChars)
       try {
-        const answer = await askSavant({ ...savant, timeoutMs: options.briefingTimeoutMs }, history.text, BRIEFING_QUESTION(agent, userText(event.messages)))
+        const answer = await ask({ ...savant, timeoutMs: options.briefingTimeoutMs }, history.text, BRIEFING_QUESTION(agent, userText(event.messages)))
         events(root, { type: "briefing", session: sessionID, agent, entries: history.total, ms: answer.ms, usage: answer.usage })
         if (answer.text) return feed.deliver(sessionID, "", upTo, "briefing", `${BRIEFING_HEADER(FEED_TAG)} (${history.total} entries)\n\n${answer.text}\n\n${footer}`)
       } catch (error) {
@@ -211,6 +233,9 @@ export async function setup(ctx: any) {
       if (next.length !== event.messages.length) event.messages.splice(0, event.messages.length, ...next)
     } catch (error) {
       failed(root, "context", error)
+    } finally {
+      // Last, with the request in its final shape. This also runs in "record" mode and after an error above.
+      await pace(root, event)
     }
   })
 
@@ -228,7 +253,7 @@ export async function setup(ctx: any) {
       if (!savant.apiKey) return // no key: fall back to OpenCode's own compaction
       const history = recorded.store.transcript(options.maxHistoryChars)
       try {
-        const answer = await askSavant({ ...savant, maxOutputTokens: Math.max(savant.maxOutputTokens, 32_000) }, history.text, HANDOVER_QUESTION(String(event.agent)))
+        const answer = await ask({ ...savant, maxOutputTokens: Math.max(savant.maxOutputTokens, 32_000) }, history.text, HANDOVER_QUESTION(String(event.agent)))
         if (!answer.text) return
         event.result = {
           summary: `${MARKER}\nHand-over written by Savant from the complete task history (${history.total} entries).\n\n${answer.text}`,
@@ -327,7 +352,7 @@ export async function setup(ctx: any) {
           if (!savant.apiKey) return reply("Memory is unavailable: no SUBQ_API_KEY is set. Carry on without it.")
           located.store.sync()
           const history = located.store.transcript(options.maxHistoryChars)
-          const answer = await askSavant(savant, history.text, question)
+          const answer = await ask(savant, history.text, question)
           events(root, { type: "recall", session: String(tool.sessionID), agent: String(tool.agent), question: redact(question), entries: history.total, ms: answer.ms, usage: answer.usage })
           return reply(answer.text || "Not in memory.")
         } catch (error) {

@@ -36,7 +36,7 @@ const repo = path.resolve(import.meta.dir, "..", "..")
 const ARM_ENV: Record<string, Record<string, string>> = {
   isolated: { SAVANT_MEMORY_MODE: "record" },
   briefing: { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "briefing" },
-  shared: { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "shared" },
+  shared: { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "shared", SAVANT_MEMORY_FEED: "all" },
   // The feed without tool results: what the others said, called and wrote, not what they read.
   "shared-actions": { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "shared", SAVANT_MEMORY_FEED: "actions" },
   // No plugin help. The coordinator writes the interfaces first, then starts isolated workers.
@@ -44,7 +44,7 @@ const ARM_ENV: Record<string, Record<string, string>> = {
   // Only the write guard: no sharing of any kind.
   "guard-only": { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "off", SAVANT_MEMORY_GUARD: "true" },
   // Shared feed without the write guard and announcements, to see which part does the work.
-  "feed-only": { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "shared", SAVANT_MEMORY_GUARD: "false", SAVANT_MEMORY_ANNOUNCE: "false" },
+  "feed-only": { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "shared", SAVANT_MEMORY_FEED: "all", SAVANT_MEMORY_GUARD: "false", SAVANT_MEMORY_ANNOUNCE: "false" },
 }
 
 function sh(command: string, argv: string[], options: { cwd: string; env?: Record<string, string>; timeoutMs: number }) {

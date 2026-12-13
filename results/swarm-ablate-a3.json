@@ -1,0 +1,57 @@
+{
+  "label": "ablate-a3",
+  "model": "subq/subq-savant-1.4",
+  "arms": [
+    "planfirst"
+  ],
+  "repeats": 1,
+  "when": "2026-12-13T06:55:06.052Z",
+  "summary": {
+    "planfirst": {
+      "pass": 1,
+      "total": 1,
+      "valid": 1,
+      "validPass": 1,
+      "seconds": 223,
+      "cost": 0.04314,
+      "inputTokens": 901890
+    }
+  },
+  "results": [
+    {
+      "task": "desk",
+      "arm": "planfirst",
+      "rep": 1,
+      "pass": true,
+      "score": "51/51",
+      "expectedSubagents": 5,
+      "seconds": 223,
+      "timedOut": false,
+      "exit": 0,
+      "subagents": 5,
+      "spawned": 5,
+      "overlapSeconds": 23,
+      "mainWrote": 1,
+      "entries": 113,
+      "intents": 0,
+      "notes": 0,
+      "feeds": 0,
+      "catchups": 0,
+      "briefings": 0,
+      "refused": 0,
+      "recalls": 0,
+      "usage": {
+        "sessions": 6,
+        "peakContext": 28416,
+        "inputFresh": 137858,
+        "inputCached": 764032,
+        "cachedShare": 0.847,
+        "output": 43432,
+        "cost": 0.04314
+      },
+      "errors": [],
+      "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
+      "dir": "/home/claude/swarm-runs/ablate-a3/desk-planfirst-1"
+    }
+  ]
+}

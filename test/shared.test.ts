@@ -99,9 +99,9 @@ describe("shared log: what an agent is shown", () => {
     }
   })
 
-  test("the window decides by default: a long window gets everything, a short one gets actions only", async () => {
-    for (const [model, expected] of [[SAVANT, true], [SMALL, false]] as const) {
-      const o = await start({ catchup: "none" })
+  test("by default tool results are left out, whatever the window; feed auto gives a long window everything", async () => {
+    for (const [model, feed, expected] of [[SAVANT, undefined, false], [SMALL, undefined, false], [SAVANT, "auto", true], [SMALL, "auto", false], [SMALL, "all", true]] as const) {
+      const o = await start({ catchup: "none", ...(feed ? { feed } : {}) })
       await o.hooks.context(contextEvent("a", [user("task a")], "general", model))
       await o.hooks.context(contextEvent("b", [user("task b")], "general", model))
       await o.hooks.context(contextEvent("a", [user("task a"), toolResult("read", "RAW-FILE-BODY")], "general", model))
@@ -151,7 +151,7 @@ describe("shared log: what an agent is shown", () => {
 
 describe("shared log: how a subagent starts", () => {
   test("with a long window it starts from the raw log, ahead of its task", async () => {
-    const o = await start()
+    const o = await start({ feed: "auto" })
     await o.hooks.context(contextEvent("root", [user("RULE: never use unwrap()"), assistant("understood"), toolResult("read", "FILE-CONTENTS")]))
     const first = contextEvent("a", [user("write the parser")], "general")
     await o.hooks.context(first)
@@ -162,6 +162,16 @@ describe("shared log: how a subagent starts", () => {
     expect(textOf(first.messages[0])).toContain("FILE-CONTENTS")
     expect(textOf(first.messages[1])).toBe("write the parser")
     expect(o.events().find((e) => e.type === "agent")).toMatchObject({ catchup: "full", feed: "all", window: 4_000_000 })
+  })
+
+  test("by default the raw log it starts from leaves out tool results", async () => {
+    const o = await start()
+    await o.hooks.context(contextEvent("root", [user("RULE: never use unwrap()"), assistant("understood"), toolResult("read", "FILE-CONTENTS")]))
+    const first = contextEvent("a", [user("write the parser")], "general")
+    await o.hooks.context(first)
+    expect(textOf(first.messages[0])).toContain("RULE: never use unwrap()")
+    expect(textOf(first.messages[0])).not.toContain("FILE-CONTENTS")
+    expect(o.events().find((e) => e.type === "agent")).toMatchObject({ catchup: "full", feed: "actions" })
   })
 
   test("two subagents started from the same point share the start of their first request", async () => {
@@ -365,7 +375,7 @@ describe("settings", () => {
 
   test("defaults", () => {
     const o = resolve({})
-    expect(o).toMatchObject({ mode: "memory", swarm: "briefing", feed: "auto", catchup: "auto", guard: true, announce: false, redact: true })
+    expect(o).toMatchObject({ mode: "memory", swarm: "briefing", feed: "actions", catchup: "auto", guard: true, announce: false, redact: true, tpm: 5_000_000 })
     expect(o.dir).toBe("/project/.opencode/savant-memory")
     expect(o.warnings).toEqual([])
   })
@@ -388,12 +398,13 @@ describe("settings", () => {
 
   test("a setting that is not understood falls back to the default and is reported", () => {
     const o = resolve({ swarm: "telepathy", feed: 7, guard: "maybe", feedMaxChars: "lots" })
-    expect(o).toMatchObject({ swarm: "briefing", feed: "auto", guard: true, feedMaxChars: 2_000_000 })
+    expect(o).toMatchObject({ swarm: "briefing", feed: "actions", guard: true, feedMaxChars: 2_000_000 })
     expect(o.warnings).toHaveLength(4)
   })
 
   test("budgets follow the window", () => {
-    const o = resolve({})
+    expect(budgets(resolve({}), 4_000_000)).toMatchObject({ long: true, feed: "actions", catchup: "full" })
+    const o = resolve({ feed: "auto" })
     expect(budgets(o, 4_000_000)).toMatchObject({ long: true, feed: "all", catchup: "full", feedMaxChars: 2_000_000, catchupMaxChars: 5_600_000 })
     expect(budgets(o, 200_000)).toMatchObject({ long: false, feed: "actions", catchup: "briefing", feedMaxChars: 105_000, catchupMaxChars: 280_000 })
     expect(budgets(o, undefined)).toMatchObject({ long: false, feed: "actions" })

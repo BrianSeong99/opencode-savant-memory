@@ -201,11 +201,64 @@ Runs were made one at a time, alternating modes. All five subagents overlapped i
 
 **Replay:** `viz/` turns the plugin's own logs from two runs into a side-by-side pixel-art replay (`viz/build.py`, `viz/template.html`) and films it (`viz/record.mjs`). The published replay shows the first run of each mode.
 
+## 10. Which part helps? Five modes on the trading desk (2026-12-12)
+
+Section 9 compared shared mode with the weakest baseline. This run asks what the gain comes from, and whether a plan written before the agents start would do as well.
+
+Same task and prompts as section 9, three runs per mode, one swarm at a time, order shuffled. `bun eval/swarm/run.ts --arms isolated,planfirst,briefing,shared-actions,shared --tasks desk --repeats 3 --shuffle 777`.
+
+- **isolated**: the plugin only records.
+- **plan first**: isolated, but the coordinator first writes `INTERFACES.md` (every function another part calls, its arguments and the exact shape of the data) and every agent is told to follow it.
+- **briefing**: a subagent starts with Savant's briefing and can post notes. No live feed.
+- **shared, no tool results**: the live feed without the other agents' tool results (`feed: actions`).
+- **shared, everything**: the live feed with tool results (`feed: all`).
+
+| mode | fully correct | seconds per run | median | input tokens (mean) | cost (mean) |
+|---|---|---|---|---|---|
+| isolated | 2 of 3 | 350, 600 (ran out of time), 453 | 453 s | 3.11M | $0.113 |
+| plan first | 3 of 3 | 176, 311, 223 | 223 s | 0.87M | $0.041 |
+| briefing | 3 of 3 | 250, 321, 350 | 321 s | 2.88M | $0.094 |
+| shared, no tool results | 3 of 3 | 120, 177, 208 | 177 s | 1.62M | $0.054 |
+| shared, everything | 3 of 3 | 188, 304, 188 | 188 s | 1.55M | $0.068 |
+
+**Result:**
+- **A written plan does as well as the shared log on this task, for less.** Plan first and both shared modes overlap in time (176 to 311 s against 120 to 304 s) and plan first used about half the tokens. With three runs each, the difference between a 223 s median and a 177 s median is not a finding.
+- **Isolated is clearly the worst.** Slowest in the median, most tokens, and the only mode with a failure: one run was still going at the 10-minute limit with 6 of 51 lines right, after the coordinator had started seven subagents instead of five.
+- **Notes alone are not enough.** The briefing mode sits between isolated and shared. The live feed is the part that saves the time.
+- **The other agents' tool results add nothing measurable.** The feed without them was as fast and cost less. `feed` now defaults to `actions`.
+- The write guard refused two writes in fifteen runs (one in briefing, one in shared without tool results). Both runs finished fully correct.
+
+**What this means.** When the shape of the work is known before it starts, agreeing the interfaces up front buys what the shared log buys. The honest claim for shared mode is narrower: it gets the same result without anybody writing the plan, and it should matter most where a plan cannot be written, because what the agents need from each other is something one of them finds out halfway through. The trading desk is not that kind of task. Section 12 is built to be.
+
+**Limits:** three runs per mode, one task, one model. The fifteen runs came from three batches (9, 5 and 1) because the test machine restarted twice; every run was still made alone. Isolated agents can read the recorder's log folder, which can only help that baseline.
+
+## 11. Very large requests, and the limit that shapes a swarm (2026-12-12)
+
+`probe/big-context-probe.ts` sends Rust source with one invented line hidden two thirds of the way in, asks for that line (nothing cached), asks a different question (cached), then asks six different questions at the same moment.
+
+| request | first answer | hidden line found | cached repeat | six at once |
+|---|---|---|---|---|
+| 437K tokens | 9.9 s | yes | 4.0 s | 6 of 6 answered, slowest 8.4 s |
+| 910K tokens | 20.6 s | yes | 5.5 s | 4 of 6; two refused |
+| 1.81M tokens | 45.6 s | yes | 6.4 s | not tried |
+| 3.22M tokens | 124.9 s | yes | 20.9 s | not tried |
+
+**Result:**
+- Savant read all four and found the line every time. Up to 1.8M tokens the first read takes about 23 to 25 s per million tokens; at 3.2M it was 39 s per million.
+- The cache holds at every size. A cached repeat took 4 to 6.5 s up to 1.8M tokens and 21 s at 3.2M.
+- **The per-minute limit is 5.5M tokens, and cached tokens count in full.** The refusal says so: `Tokens per minute limit exceeded ... the limit is 5,500,000 tokens per minute`. Eight requests of 910K tokens inside a minute went over it, although seven of them were cache hits.
+
+**What this means for a swarm.** The 4M window and several agents pull against each other. One request at the full window is 73% of a minute's allowance. Seven agents holding 800K tokens each get one request a minute apiece. The number that decides how fast a swarm can go on one key is the sum of every agent's context times how often it calls, and anything that grows every agent's context (showing everyone all tool results) costs that much more on every later call.
+
+**What changed in the plugin (0.3.1):**
+- **Pacing.** All requests to SubQ from all agents of a task, and the plugin's own hand-over, briefing and recall calls, now wait their turn under one allowance (`tpm`, default 5,000,000) instead of being refused. First come, first served. It applies in `record` mode too, so a baseline run is throttled the same way as a shared one.
+- **`feed` defaults to `actions`** (section 10).
+
 ## Open issues
 
 - **Hand-over speed:** 142 s over 1M tokens vs about 42 s for a normal compaction. Ideas: write the hand-over in the background before the window fills, or update the previous hand-over instead of rewriting it.
 - **Shared mode at scale is untested:** long tasks, more than two subagents, histories past a few hundred thousand tokens.
-- **The speed gain needs a planned test** with more runs and a stated metric.
+- **No gain over a written plan has been shown** (section 10). The case for shared mode now rests on tasks where the plan cannot be written first.
 - **Writes through the shell are invisible** to the guard and to announcements (`sed -i`, `echo >`, generators).
-- **Rate limits:** SubQ allows 10 requests in progress at a time on this key, so a swarm of more than about eight agents loses subagents. The per-minute token limit is still unknown (no headers).
+- **Rate limits:** SubQ allows 10 requests in progress at a time on this key, so a swarm of more than about eight agents loses subagents. The plugin paces tokens per minute (section 11) but not requests in progress, and its token count is an estimate from characters, not SubQ's own count.
 - **Cache misses without a cause:** 3 of 15 eligible probe requests.

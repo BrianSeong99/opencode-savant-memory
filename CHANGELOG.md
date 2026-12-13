@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1
+
+### Added
+- **Pacing** (`tpm`, default 5,000,000): every request to SubQ from every agent of a task, and the plugin's own
+  hand-over, briefing and recall calls, waits its turn under one tokens-per-minute allowance instead of being
+  refused. SubQ's limit was measured at 5.5M a minute with cached tokens counted in full, which a swarm with large
+  contexts reaches quickly. Applies in `record` mode too. `tpm: 0` turns it off.
+- `probe/big-context-probe.ts`: time, caching and rate-limit behaviour of requests from 0.4M to 3.2M tokens.
+- `eval/research`: a seven-agent research desk over SEC filings with an automatic grader, and the downloader for it.
+
+### Changed
+- `feed` defaults to `actions` (everything except the other agents' tool results). In five-agent runs the full feed
+  was no faster and cost more, and every token an agent is shown counts against the per-minute limit on each of its
+  later requests. `feed: "auto"` keeps the old behaviour.
+
 ## 0.3.0
 
 Shared mode, a write guard, and hardening for use by other people.
