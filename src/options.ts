@@ -28,6 +28,8 @@ export interface Options {
   clip: ClipOptions
   /** Largest history sent to Savant, in characters. */
   maxHistoryChars: number
+  /** Most characters one recall with `files` may send: the files and the history together. About 3.5M tokens by default. */
+  maxRecallChars: number
   /** Upper bound on one feed delivery, in characters. The window-based limit applies when it is smaller. */
   feedMaxChars: number
   /** Upper bound on a subagent's raw catch-up, in characters. The window-based limit applies when it is smaller. */
@@ -94,6 +96,7 @@ export function resolveOptions(raw: Record<string, any> | undefined, env: Record
     clip: { head: number("clipHead", opts.clipHead, 2_000), tail: number("clipTail", opts.clipTail, 800) },
     // About 3.3M tokens at ~3.5 chars a token, leaving room under Savant's 4M window for the question and answer.
     maxHistoryChars: number("maxHistoryChars", opts.maxHistoryChars, 11_500_000, 1),
+    maxRecallChars: number("maxRecallChars", opts.maxRecallChars, 13_500_000, 1),
     feedMaxChars: number("feedMaxChars", opts.feedMaxChars, 2_000_000, 1),
     catchupMaxChars: number("catchupMaxChars", opts.catchupMaxChars, 6_000_000, 1),
     briefingTimeoutMs: number("briefingTimeoutMs", opts.briefingTimeoutMs, 90_000, 1),

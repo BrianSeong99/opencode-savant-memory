@@ -34,7 +34,7 @@ const PARTS = DATA.parts, TICKERS = DATA.tickers, runs = DATA.runs, N = PARTS.le
 const SHORT = ['10-K', 'EARN', 'CUST', 'RIVAL', 'SUPPL', 'MARKT', 'LEAD'];
 const NAME = ['FILINGS', 'EARNINGS', 'CUSTOMERS', 'RIVALS', 'SUPPLY', 'MARKET', 'LEAD'];
 const TK = ['NVDA', 'MSFT', 'GOOG', 'AMZN', 'META', 'AMD', 'AVGO', 'MU', 'INTC', 'TSM'];
-const MAXS = Math.max(...runs.map(r => r.seconds)), INTRO = 4, PLAY = 36, OUTRO = 8, DURATION = INTRO + PLAY + OUTRO, SP = MAXS / PLAY;
+const MAXS = Math.max(...runs.map(r => r.seconds)), INTRO = 4, PLAY = 36, OUTRO = 6, AUDIT = DATA.audit ? 10 : 0, DURATION = INTRO + PLAY + OUTRO + AUDIT, SP = MAXS / PLAY;
 const TOTALDOCS = 139;
 // The closing line is worked out from the two runs, so it cannot say more than they show.
 const CLOSING = (() => {
@@ -163,6 +163,23 @@ function draw(tv) {
   if (tv > INTRO + PLAY + 0.8) {
     g.globalAlpha = Math.min(1, (tv - INTRO - PLAY - 0.8) / 0.6); R(28, 50, 264, 22, '#0d0f14'); R(28, 50, 264, 1, '#3a4460'); R(28, 71, 264, 1, '#3a4460');
     ctr('SAME TASK. SAME MODEL. SAME PROMPTS. ONE RUN EACH.', 160, 54, '#ffffff'); ctr(CLOSING, 160, 63, '#7ef0c4'); g.globalAlpha = 1;
+  }
+  // Last scene: one more request, with every document in it.
+  const A = DATA.audit, since = tv - (INTRO + PLAY + OUTRO);
+  if (A && since > 0) {
+    g.globalAlpha = Math.min(1, since / 0.5) * 0.96; R(0, 0, W, H, '#0d0f14'); g.globalAlpha = 1;
+    const at = (k, draw) => { if (since > 0.4 + k * 0.75) { g.globalAlpha = Math.min(1, (since - 0.4 - k * 0.75) / 0.35); draw(); g.globalAlpha = 1; } };
+    at(0, () => ctr('THEN ONE MORE STEP,', 160, 14, '#cfd6e4'));
+    at(0, () => ctr('WITH EVERY FILING IN THE PROMPT', 160, 23, '#cfd6e4'));
+    at(1, () => ctr((A.tokens / 1e6).toFixed(1) + ' MILLION TOKENS', 160, 38, '#ffffff', 2));
+    at(1, () => ctr('IN EVERY REQUEST. NO SEARCH INDEX. NO CHUNKS.', 160, 54, '#7ef0c4'));
+    at(2, () => ctr(`SAVANT RE-CHECKED ALL ${A.statements} OF THE DESK'S FINDINGS, ${A.per} AT A TIME.`, 160, 72, '#cfd6e4'));
+    at(3, () => ctr(`${A.planted} OF THEM HAD BEEN ALTERED IN SECRET.`, 160, 84, '#ff9db5'));
+    at(4, () => ctr(`CAUGHT ${A.caught} OF ${A.planted}`, 160, 100, '#ffffff', 2));
+    if (A.real) at(5, () => ctr(`IT ALSO FOUND ${A.real} REAL MISTAKES THAT NOBODY PLANTED.`, 160, 118, '#ffd166'));
+    at(6, () => ctr(`FALSE ALARMS: ${A.doubted} OF ${A.unaltered} TRUE FINDINGS.`, 160, 130, '#cfd6e4'));
+    at(7, () => ctr('OPENCODE + SUBQ SAVANT. THE CHECKER IS IN THE REPO.', 160, 152, '#8791a8'));
+    at(7, () => ctr('NOT INVESTMENT ADVICE.', 160, 161, '#8791a8'));
   }
   o.drawImage(buf, 0, 0, out.width, out.height);
 }

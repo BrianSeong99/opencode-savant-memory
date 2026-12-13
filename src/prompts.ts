@@ -36,7 +36,8 @@ Call \`memory_recall\` with a specific question:
 - before retrying a fix, to check whether it was already tried and why it failed;
 - before deleting, reverting or rewriting code, to check for user instructions or earlier decisions about it;
 - when you are unsure what the user asked for or decided earlier.
-Recall answers cite history entries like [#42]. A recall call takes several seconds, so ask focused questions rather than calling it every step.`
+Recall answers cite history entries like [#42]. A recall call takes several seconds, so ask focused questions rather than calling it every step.
+Recall can also read whole files for you: pass \`files\` (paths or folders) and the memory reads all of them in full, at once, next to the history. Use that for a question no single file answers, such as checking a claim against every document, or finding where two documents disagree. It is a large read, so save it for questions worth it.`
 
 export const NOTES_INSTRUCTIONS = `This memory is shared by every agent working on this task: the main agent and all subagents running in parallel. Everything each of you does is recorded into it as you work.
 - Use \`memory_post\` to tell the others something short and important: what you are taking on ("claiming: src/auth/*"), a finding, a decision, or a warning ("do not upgrade lodash, it breaks the build").

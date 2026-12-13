@@ -4,13 +4,28 @@ Memory for [OpenCode](https://opencode.ai) that keeps the whole task, backed by 
 
 OpenCode keeps a session going by summarizing it when the window fills. A summary keeps what looked important at the time. This plugin keeps everything instead, in an append-only log on your disk, and uses Savant to read all of it when it matters.
 
-It does three things:
+It does four things:
 
 1. **Hand-overs from the full history.** When the window fills, Savant writes the hand-over note from the complete log, not from the previous summary.
 2. **Recall.** Every agent and subagent gets a `memory_recall` tool that answers questions from the complete log, with citations.
 3. **A shared log for agents working in parallel.** Subagents start with what the task already knows. A guard stops one agent from writing over another's newer work. In shared mode, each agent also sees what the others did since its last step.
 
+4. **Recall over whole documents.** `memory_recall` can also read files or folders in full, all at once, in the same request as the history: about 3M tokens fit. An agent on any model can ask one question over every document of a project, with no index and no retrieval step.
+
 Your agents can run on any model. Savant is only required for the hand-overs, recall and briefings, and for agents that should carry very long shared histories themselves.
+
+## How this uses Savant
+
+Each of these is one request that only works because the model can read millions of tokens at once:
+
+| When | What Savant reads in one request |
+|---|---|
+| The working agent's window fills | The complete log of the task, to write the hand-over. A summary of a summary never happens. |
+| An agent calls `memory_recall` | The complete log, including what every subagent said and did. |
+| An agent calls `memory_recall` with `files` | Those files in full plus the log. In the test below that was 139 SEC filings, 2.69M tokens, in a single request. |
+| A subagent starts (briefing mode) | The complete log so far, to tell the newcomer what matters for its part. |
+
+The files come first in the request and are sent in path order, so a second question over the same files starts with the same bytes and SubQ serves the read from its cache at a tenth of the price. All of these requests, and the agents' own, wait their turn under SubQ's per-minute token limit.
 
 ## Install
 
@@ -47,6 +62,7 @@ Every setting can be given as an option or as an environment variable. The envir
 | `guard` | `SAVANT_MEMORY_GUARD` | on unless `swarm` is `off` | Refuse a write to a file another agent changed since this agent last read it. |
 | `announce` | `SAVANT_MEMORY_ANNOUNCE` | on in `shared` | Put a line with a short preview in the shared log before a file is written. |
 | `feed` | `SAVANT_MEMORY_FEED` | `actions` | In shared mode, what an agent is shown of the others' work. `actions`: everything except tool results. `all`: everything. `auto`: `all` when the agent's model reads 900K tokens or more, otherwise `actions`. |
+| `maxRecallChars` | | `13500000` | Most characters one `memory_recall` with `files` may send, files and history together (about 3.5M tokens). Files that do not fit are named in the answer. |
 | `tpm` | `SAVANT_MEMORY_TPM` | `5000000` | Tokens per minute that all agents of a task together may send to SubQ. Requests wait their turn instead of being refused. `0` turns pacing off. |
 | `catchup` | `SAVANT_MEMORY_CATCHUP` | `auto` | In shared mode, how a subagent starts. `full`: the raw log so far. `briefing`: Savant's summary. `none`. `auto`: `full` on a long window, otherwise `briefing`. |
 | `apiKey` | `SUBQ_API_KEY` | | Your SubQ key. Without it the plugin still records, guards and shares; hand-overs fall back to OpenCode's own and recall says it is unavailable. |
@@ -125,6 +141,17 @@ On a harder five-agent task (one trading desk in five parts, checked to the cent
 Read the steps and tokens before the times: SubQ's generation speed differed by a factor of two from run to run (about 60 or about 130 tokens a second), in every mode, so seconds partly measure the API at that moment.
 
 Shared mode beats isolated agents clearly. It does not beat a plan written up front: those overlap, and the plan is cheaper.
+
+Then every filing went into one prompt. All 139 filings and the price files, 2.69M tokens, were put in a single request and Savant was asked to check the desk's 176 findings against them, 44 per request, with no index and no retrieval. Twenty-four of the findings had been altered to be false:
+
+| | |
+|---|---|
+| Altered findings caught | 24 of 24 |
+| Real mistakes found that nobody planted | 2 |
+| False alarms | 4 of 150 true findings |
+| Cost of the five requests | $0.21 |
+
+One of the real mistakes: a finding compared NVIDIA's China revenue across a change in how NVIDIA counts it and called a 63% fall a 45% fall. Both numbers were real quotes from two filings a year apart. `memory_recall` with `files` gives any agent this same request.
 
 On the largest task so far, seven agents read 139 SEC filings around NVIDIA (11.6M characters) and reported numbers, quoted findings and dated decisions, all scored by script against SEC data and the filings themselves:
 

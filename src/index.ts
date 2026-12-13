@@ -1,6 +1,7 @@
 import { appendFileSync, mkdirSync } from "node:fs"
 import path from "node:path"
 import { Schema } from "effect"
+import { gather } from "./documents.js"
 import { Feed, FEED_TAG } from "./feed.js"
 import { FileGuard, fileKey, readTarget, writePreview, writeTargets, type Verdict } from "./guard.js"
 import { budgets, resolveOptions } from "./options.js"
@@ -18,7 +19,7 @@ import {
   SHARED_INSTRUCTIONS,
 } from "./prompts.js"
 import { makeRedactor } from "./redact.js"
-import { askSavant } from "./savant.js"
+import { askSavant, askSavantWithDocuments } from "./savant.js"
 import { MARKER, MemoryStore, type Entry } from "./store.js"
 
 /**
@@ -154,6 +155,11 @@ export async function setup(ctx: any, parts: { pacer?: Pacer } = {}) {
   const ask: typeof askSavant = async (opts, history, question) => {
     await pacer.take(estimateTokens(history, question)).catch(() => 0)
     return askSavant(opts, history, question)
+  }
+
+  const askWithDocuments: typeof askSavantWithDocuments = async (opts, documents, history, question) => {
+    await pacer.take(estimateTokens(documents, history, question)).catch(() => 0)
+    return askSavantWithDocuments(opts, documents, history, question)
   }
 
   const instructions = [
@@ -338,12 +344,15 @@ export async function setup(ctx: any, parts: { pacer?: Pacer } = {}) {
       name: "memory_recall",
       options: { codemode: false },
       description:
-        "Ask your long-term memory a question about this task's full history (everything said and done, including before compaction and by subagents). Returns an answer with [#n] citations.",
+        "Ask your long-term memory a question about this task's full history (everything said and done, including before compaction and by subagents). Returns an answer with [#n] citations. With `files`, the memory also reads those files in full, all at once, and answers from them: use it for a question that needs many documents in view together.",
       input: Schema.Struct({
         question: Schema.String.annotate({ description: "A specific question, e.g. 'Was a fix for the flaky auth test already tried? What happened?'" }),
+        files: Schema.optionalKey(Schema.Array(Schema.String)).annotate({
+          description: "Optional. Files or folders of this project to read in full alongside the history, e.g. ['corpus'] to check a claim against every document at once. Around 3M tokens fit.",
+        }),
       }),
       output: Schema.Struct({ answer: Schema.String }),
-      execute: async ({ question }: { question: string }, tool: any) => {
+      execute: async ({ question, files }: { question: string; files?: readonly string[] }, tool: any) => {
         const reply = (text: string) => ({ output: { answer: text }, content: text })
         let root: string | undefined
         try {
@@ -351,6 +360,17 @@ export async function setup(ctx: any, parts: { pacer?: Pacer } = {}) {
           root = located.root
           if (!savant.apiKey) return reply("Memory is unavailable: no SUBQ_API_KEY is set. Carry on without it.")
           located.store.sync()
+          if (files?.length) {
+            // The files are what was asked for, so they get the room; the history keeps at most a quarter of it.
+            const history = located.store.transcript(Math.min(options.maxHistoryChars, Math.floor(options.maxRecallChars / 4)))
+            const base = directories.get(String(tool.sessionID)) ?? ctx.location.directory
+            const docs = gather(ctx.location.directory, base, [...files], options.maxRecallChars - history.text.length, redact)
+            if (docs.files.length === 0) return reply(`None of those files could be read: ${docs.left.slice(0, 8).join(", ") || "nothing matched"}.`)
+            const answer = await askWithDocuments({ ...savant, timeoutMs: Math.max(savant.timeoutMs, 900_000) }, docs.text, history.text, question)
+            events(root, { type: "recall", session: String(tool.sessionID), agent: String(tool.agent), question: redact(question), entries: history.total, files: docs.files.length, fileChars: docs.chars, left: docs.left.length, ms: answer.ms, usage: answer.usage })
+            const unread = docs.left.length ? `\n\n(${docs.left.length} not read: ${docs.left.slice(0, 8).join(", ")}${docs.left.length > 8 ? ", ..." : ""})` : ""
+            return reply((answer.text || "Not in memory.") + unread)
+          }
           const history = located.store.transcript(options.maxHistoryChars)
           const answer = await ask(savant, history.text, question)
           events(root, { type: "recall", session: String(tool.sessionID), agent: String(tool.agent), question: redact(question), entries: history.total, ms: answer.ms, usage: answer.usage })

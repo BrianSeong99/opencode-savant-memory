@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-savant-memory",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Long-horizon and shared memory for OpenCode, backed by SubQ Savant's 4M-token window: full-history hand-overs instead of lossy compaction, recall across compactions and subagents, a shared log for agents working in parallel, and a guard against agents overwriting each other.",
   "keywords": [
     "opencode",

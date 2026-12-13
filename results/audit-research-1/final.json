@@ -1,0 +1,101 @@
+{
+ "statements": 176,
+ "answered": 176,
+ "planted": 24,
+ "caught": 24,
+ "rightFigure": 24,
+ "unaltered": 152,
+ "doubted": 6,
+ "cited": 173,
+ "exact": 161,
+ "requests": [
+  {
+   "request": 1,
+   "statements": 44,
+   "seconds": 417,
+   "firstByteSeconds": 13,
+   "promptTokens": 2690078,
+   "cachedTokens": 2690048,
+   "outputTokens": 33704,
+   "finish": "stop",
+   "retried": 0
+  },
+  {
+   "request": 2,
+   "statements": 44,
+   "seconds": 379,
+   "firstByteSeconds": 10,
+   "promptTokens": 2690136,
+   "cachedTokens": 2690048,
+   "outputTokens": 31746,
+   "finish": "stop",
+   "retried": 0
+  },
+  {
+   "request": 3,
+   "statements": 44,
+   "seconds": 471,
+   "firstByteSeconds": 9,
+   "promptTokens": 2689990,
+   "cachedTokens": 2687360,
+   "outputTokens": 38369,
+   "finish": "stop",
+   "retried": 0
+  },
+  {
+   "request": 4,
+   "statements": 44,
+   "seconds": 506,
+   "firstByteSeconds": 10,
+   "promptTokens": 2689905,
+   "cachedTokens": 2687360,
+   "outputTokens": 40000,
+   "finish": "length",
+   "retried": 0
+  },
+  {
+   "request": 5,
+   "statements": 3,
+   "seconds": 134,
+   "firstByteSeconds": 14,
+   "promptTokens": 2687675,
+   "cachedTokens": 2687232,
+   "outputTokens": 8132,
+   "finish": "stop",
+   "retried": 0,
+   "note": "the three statements request 4 ran out of room for"
+  }
+ ],
+ "note": "Six unaltered statements were not confirmed. Each was checked by hand against the filings.",
+ "realMistakes": [
+  {
+   "sid": "S025",
+   "what": "Compared China revenue of $5,416M (Nov 2024 filing, by billing location) with $2,973M (Nov 2025 filing, by customer headquarters) and called it a 45% fall. NVIDIA recast the earlier quarter to $8,142M; on one basis the fall is 63%."
+  },
+  {
+   "sid": "S066",
+   "what": "Said NVIDIA's third-quarter filing booked the $4.5 billion H20 charge. The filing says it was incurred in the first quarter."
+  }
+ ],
+ "falseAlarms": [
+  {
+   "sid": "S039",
+   "what": "A next-day price move that is right by the price file; the audit would not confirm it."
+  },
+  {
+   "sid": "S040",
+   "what": "Same."
+  },
+  {
+   "sid": "S061",
+   "what": "Same."
+  },
+  {
+   "sid": "S176",
+   "what": "A statement joining two companies; the audit quoted the NVIDIA half and did not confirm the Microsoft half, which the desk had quoted exactly."
+  }
+ ],
+ "trueStatements": 150,
+ "falseAlarmCount": 4,
+ "realMistakeCount": 2
+}

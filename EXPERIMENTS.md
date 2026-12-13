@@ -320,9 +320,47 @@ So the conclusion of section 10 stands on steps as it did on seconds: isolated i
 
 **Replay:** `viz/build_research.py` turns the two finished runs' logs into a side-by-side page (`viz/research.html`), replayed by steps taken, not by the clock.
 
+## 14. Every filing in one prompt: the audit (2026-12-13)
+
+Section 13 never needed Savant's long window: no agent held more than 210K tokens. This test does. It puts all 139 filings and the price files into a single request, 2.69M tokens, and asks Savant to check the desk's own findings against them, with no index and no retrieval step.
+
+So that the result can be scored, the findings are prepared first (`eval/research/audit_set.py`, seeded):
+- All 176 findings from the shared run of section 13 are given as bare statements: no quote, no file name, only the company and the filing date.
+- 24 of them are altered to be false. One figure the finding rests on is changed by 30% to 45%, and the new figure must not appear anywhere in the documents the finding cited.
+
+`eval/research/audit.ts` sends the documents first and 44 statements per request, so every request holds every document and the later ones reuse SubQ's cache. For each statement Savant answers supported, contradicted or not found, and quotes the line that settles it. `eval/research/audit_score.py` scores the answers. Raw answers and the set are in `results/audit-research-1/`.
+
+| | |
+|---|---|
+| Altered statements caught | **24 of 24**, each with the figure the filing really gives |
+| Unaltered statements not confirmed | 6 of 152 |
+| of which real mistakes by the desk | 2 (checked by hand in the filings) |
+| of which false alarms | 4 |
+| Lines Savant cited that are in the named document word for word | 161 of 173 |
+| Largest single request | 2,690,136 tokens (149 documents, 11.8M characters) |
+| Requests | 5 (four of 44 statements; one more for 3 statements the fourth ran out of room for) |
+| Time per request of 44 | 379 to 506 s, almost all of it writing the answer; first words after 9 to 14 s |
+| Cost of the five requests | $0.21 at list price, with the documents served from cache each time |
+
+**The two real mistakes** are the kind a quote check cannot catch, because the quote is real and the reasoning is wrong:
+- One finding said NVIDIA's China revenue fell 45%, from $5,416M to $2,973M. Both numbers are in the filings, but in different ones. In its November 2025 report NVIDIA changed how it counts revenue by country (customer headquarters, where it used to be billing location) and recast the earlier quarter to $8,142M. On one basis the fall is 63%. Savant quoted the recast line.
+- One finding said NVIDIA's third-quarter filing booked the $4.5 billion H20 charge. The filing says it was incurred in the first quarter.
+
+**The four false alarms:** three next-day price moves that are right by the price file, which Savant answered "not found" without doing the arithmetic, and one statement joining two companies where it confirmed only one half.
+
+**What this shows and what it does not:**
+- A model that can hold the whole document set can audit claims against it directly, and here it did so without missing a planted error.
+- The planted errors are all of one kind, a wrong figure. Wrong directions, wrong companies or subtly wrong reasoning were not planted, though the two real catches are of that harder kind.
+- One run, one seed. The twelve cited lines that are not word for word are close paraphrases of table rows, so quotes from an audit like this still need the script.
+- All five requests found the documents already in SubQ's cache, because an earlier attempt had read them. A first, uncached read of this size took about two minutes in section 11.
+- A request that streams nothing for five minutes was cut off on the way (connection reset), so the audit reads its answers as a stream. The plugin's own Savant calls do not stream yet; a recall over files whose answer takes longer than that to write would fail the same way.
+
+**In the plugin (0.4.0):** the same request is available to any agent as `memory_recall` with `files`: the named files or folders are read in full, in path order, ahead of the task's history. Tested in `test/recall-files.test.ts`. The audit above was run by script after the desk had finished, not by an agent during the run.
+
 ## Open issues
 
 - **Hand-over speed:** 142 s over 1M tokens vs about 42 s for a normal compaction. Ideas: write the hand-over in the background before the window fills, or update the previous hand-over instead of rewriting it.
+- **The plugin's Savant calls do not stream.** A very large read with a long answer can be cut off after five silent minutes (section 14).
 - **Long context in a swarm is untested:** the largest run so far is seven agents for 27 minutes, and no agent has held more than 210K tokens. Agents read as little as the deliverable allows.
 - **Times depend on SubQ's speed at that moment** (section 13). Compare runs by steps and generated tokens, or repeat them.
 - **OpenCode ended one run while six agents were still working**, 15 minutes after they were started, when the first one finished. Cause not found; a second run of 27 minutes was not affected.

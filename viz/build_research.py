@@ -3,7 +3,7 @@
 Both runs are replayed by work done (the steps the agents took), not by the clock: SubQ's speed differed by a factor
 of two between runs, so the clock says more about the API at that moment than about the agents.
 
-  python3 viz/build_research.py <isolated run folder> <shared run folder> <runner log> > viz/research.html
+  python3 viz/build_research.py <isolated run folder> <shared run folder> <runner log> [audit final.json] > viz/research.html
 """
 import bisect, glob, json, os, re, sqlite3, subprocess, sys
 
@@ -100,6 +100,13 @@ def timeline(folder, result):
 iso, sha, runner_log = sys.argv[1], sys.argv[2], sys.argv[3]
 results = [json.loads(l) for l in open(runner_log) if l.startswith('{"task"')]
 find = lambda folder: next(r for r in results if os.path.normpath(r["dir"]) == os.path.normpath(folder))
-data = {"runs": [timeline(iso, find(iso)), timeline(sha, find(sha))], "parts": PARTS, "tickers": TICKERS}
+data = {"runs": [timeline(iso, find(iso)), timeline(sha, find(sha))], "parts": PARTS, "tickers": TICKERS, "audit": None}
+if len(sys.argv) > 4:
+    # The closing scene: the whole-corpus audit's score (eval/research/audit_score.py), with an optional extra line.
+    a = json.load(open(sys.argv[4]))
+    done = [r for r in a["requests"] if "error" not in r]
+    # After the hand check of the doubted statements (final.json): how many were real mistakes and how many false alarms.
+    data["audit"] = {"tokens": max(r["promptTokens"] for r in done), "documents": 139, "statements": a["statements"], "planted": a["planted"], "caught": a["caught"],
+                     "per": max(r["statements"] for r in done), "doubted": a.get("falseAlarmCount", a["doubted"]), "unaltered": a.get("trueStatements", a["unaltered"]), "real": a.get("realMistakeCount", 0)}
 template = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "research-template.html")).read()
 sys.stdout.write(template.replace("/*DATA*/null", json.dumps(data, separators=(",", ":"))))

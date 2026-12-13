@@ -97,3 +97,19 @@ export function askSavant(opts: SavantOptions, history: string, question: string
     { role: "user", content: question },
   ])
 }
+
+export const DOCUMENTS_RULES = `
+The first message holds documents from the project, each under a line "=== DOCUMENT: <path> ===". For anything those documents settle, answer from them and not from what you remember, and quote the line you rely on together with its path.`
+
+/**
+ * Like askSavant, with whole project files in view as well. The documents come first: they are the large part and do
+ * not change while the history grows, so later questions over the same files reuse SubQ's cache for all of them.
+ */
+export function askSavantWithDocuments(opts: SavantOptions, documents: string, history: string, question: string): Promise<SavantAnswer> {
+  return chat(opts, [
+    { role: "system", content: MEMORY_SYSTEM + DOCUMENTS_RULES },
+    { role: "user", content: `<documents>\n${documents}\n</documents>` },
+    { role: "user", content: `<history>\n${history}\n</history>` },
+    { role: "user", content: question },
+  ])
+}

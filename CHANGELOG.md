@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0
+
+### Added
+- **`memory_recall` can read whole files.** Pass `files` (paths or folders of the project) and Savant reads all of
+  them in full, in the same request as the history, and answers from them. Files are sent in path order ahead of the
+  history so repeated questions reuse SubQ's cache. Never reads outside the project, the plugin's own folder,
+  version control, dependencies or dotfiles; secrets are redacted; files that do not fit are named in the answer.
+  `maxRecallChars` (default 13,500,000) caps one such request.
+- `eval/research/audit.ts`, `audit_set.py`, `audit_score.py`: the whole-corpus audit with planted errors.
+
 ## 0.3.1
 
 ### Added

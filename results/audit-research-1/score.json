@@ -1,0 +1,69 @@
+{
+ "statements": 176,
+ "answered": 176,
+ "planted": 24,
+ "caught": 24,
+ "rightFigure": 24,
+ "unaltered": 152,
+ "doubted": 6,
+ "cited": 173,
+ "exact": 161,
+ "requests": [
+  {
+   "request": 1,
+   "statements": 44,
+   "seconds": 417,
+   "firstByteSeconds": 13,
+   "promptTokens": 2690078,
+   "cachedTokens": 2690048,
+   "outputTokens": 33704,
+   "finish": "stop",
+   "retried": 0
+  },
+  {
+   "request": 2,
+   "statements": 44,
+   "seconds": 379,
+   "firstByteSeconds": 10,
+   "promptTokens": 2690136,
+   "cachedTokens": 2690048,
+   "outputTokens": 31746,
+   "finish": "stop",
+   "retried": 0
+  },
+  {
+   "request": 3,
+   "statements": 44,
+   "seconds": 471,
+   "firstByteSeconds": 9,
+   "promptTokens": 2689990,
+   "cachedTokens": 2687360,
+   "outputTokens": 38369,
+   "finish": "stop",
+   "retried": 0
+  },
+  {
+   "request": 4,
+   "statements": 44,
+   "seconds": 506,
+   "firstByteSeconds": 10,
+   "promptTokens": 2689905,
+   "cachedTokens": 2687360,
+   "outputTokens": 40000,
+   "finish": "length",
+   "retried": 0
+  },
+  {
+   "request": 5,
+   "statements": 3,
+   "seconds": 134,
+   "firstByteSeconds": 14,
+   "promptTokens": 2687675,
+   "cachedTokens": 2687232,
+   "outputTokens": 8132,
+   "finish": "stop",
+   "retried": 0,
+   "note": "the three statements request 4 ran out of room for"
+  }
+ ]
+}
