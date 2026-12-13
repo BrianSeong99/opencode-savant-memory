@@ -61,7 +61,7 @@
       },
       "errors": [],
       "checkOutput": "nvda-filings=28 nvda-earnings=27 customers=36 rivals=25 supply=23 market=18 lead=19\nCOVERAGE   80 of 81 documents quoted correctly at least once\nCHANGES    69 findings from two documents; counted per agent (max 10): nvda-filings=10 nvda-earnings=10 customers=11 rivals=10 supply=9 lead=19\nMOVES      42 of 44 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  4 of 4 valid (5 written, 0 citations of documents filed later)\nMEMO       present, 5884 characters\nSCORE 399/401",
-      "dir": "/home/claude/swarm-runs/research-1/research-shared-actions-1"
+      "dir": "runs/research-1/research-shared-actions-1"
     },
     {
       "task": "research",
@@ -96,7 +96,7 @@
       },
       "errors": [],
       "checkOutput": "ted per agent (max 15): nvda-filings=0 nvda-earnings=27 customers=0 rivals=0 supply=21 market=15 lead=15\nCOVERAGE   43 of 81 documents quoted correctly at least once\nCHANGES    26 findings from two documents; counted per agent (max 10): nvda-filings=0 nvda-earnings=10 customers=0 rivals=0 supply=6 lead=10\nMOVES      6 of 10 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       missing\nSCORE 207/401",
-      "dir": "/home/claude/swarm-runs/research-1/research-isolated-1"
+      "dir": "runs/research-1/research-isolated-1"
     }
   ]
 }

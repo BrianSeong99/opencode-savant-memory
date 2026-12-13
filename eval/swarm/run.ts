@@ -31,7 +31,7 @@ const repeats = Number(args.get("repeats") ?? 1)
 const concurrency = Number(args.get("concurrency") ?? 3)
 const model = args.get("model") ?? "subq/subq-savant-1.4"
 const timeoutMs = Number(args.get("timeout") ?? 480) * 1000
-const base = args.get("out") ?? "/home/claude/swarm-runs"
+const base = args.get("out") ?? process.env.SWARM_RUNS ?? "/tmp/swarm-runs"
 const repo = path.resolve(import.meta.dir, "..", "..")
 
 const ARM_ENV: Record<string, Record<string, string>> = {

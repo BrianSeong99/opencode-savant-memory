@@ -90,7 +90,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/ablate-a2/desk-briefing-1"
+      "dir": "runs/ablate-a2/desk-briefing-1"
     },
     {
       "task": "desk",
@@ -124,7 +124,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/ablate-a2/desk-shared-1"
+      "dir": "runs/ablate-a2/desk-shared-1"
     },
     {
       "task": "desk",
@@ -158,7 +158,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/ablate-a2/desk-shared-actions-1"
+      "dir": "runs/ablate-a2/desk-shared-actions-1"
     },
     {
       "task": "desk",
@@ -192,7 +192,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/ablate-a2/desk-isolated-1"
+      "dir": "runs/ablate-a2/desk-isolated-1"
     },
     {
       "task": "desk",
@@ -226,7 +226,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/ablate-a2/desk-planfirst-1"
+      "dir": "runs/ablate-a2/desk-planfirst-1"
     }
   ]
 }

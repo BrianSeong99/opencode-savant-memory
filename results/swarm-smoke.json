@@ -37,7 +37,7 @@
       "recalls": 0,
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/smoke/codec-shared-1"
+      "dir": "runs/smoke/codec-shared-1"
     }
   ]
 }

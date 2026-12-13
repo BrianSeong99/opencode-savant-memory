@@ -51,7 +51,7 @@
       },
       "errors": [],
       "checkOutput": "nvda-filings=24 nvda-earnings=25 customers=25 rivals=38 supply=25 market=15 lead=34\nCOVERAGE   81 of 81 documents quoted correctly at least once\nCHANGES    84 findings from two documents; counted per agent (max 10): nvda-filings=9 nvda-earnings=10 customers=10 rivals=11 supply=10 lead=34\nMOVES      43 of 49 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  4 of 4 valid (5 written, 0 citations of documents filed later)\nMEMO       present, 5948 characters\nSCORE 397/401",
-      "dir": "/home/claude/swarm-runs/research-2/research-isolated-1"
+      "dir": "runs/research-2/research-isolated-1"
     }
   ]
 }

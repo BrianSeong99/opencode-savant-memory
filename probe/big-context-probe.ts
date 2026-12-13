@@ -20,7 +20,7 @@ function corpus(chars: number): string {
       else if (name.endsWith(".rs")) { const t = readFileSync(p, "utf8"); out.push(`// ${p}\n${t}`); n += t.length }
     }
   }
-  walk("/home/claude/corpus/miden-vm")
+  walk(process.env.CORPUS ?? "./corpus/miden-vm")
   return out.join("\n").slice(0, chars)
 }
 

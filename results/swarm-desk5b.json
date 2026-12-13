@@ -60,7 +60,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/desk5b/desk-isolated-1"
+      "dir": "runs/desk5b/desk-isolated-1"
     },
     {
       "task": "desk",
@@ -94,7 +94,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/desk5b/desk-shared-1"
+      "dir": "runs/desk5b/desk-shared-1"
     },
     {
       "task": "desk",
@@ -128,7 +128,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/desk5b/desk-isolated-2"
+      "dir": "runs/desk5b/desk-isolated-2"
     },
     {
       "task": "desk",
@@ -162,7 +162,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/desk5b/desk-shared-2"
+      "dir": "runs/desk5b/desk-shared-2"
     }
   ]
 }

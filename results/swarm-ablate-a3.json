@@ -51,7 +51,7 @@
       },
       "errors": [],
       "checkOutput": "data/prices.csv: 19 of 19 lines right\ncheck_prices.csv: 31 of 31 lines right\nSCORE 51/51",
-      "dir": "/home/claude/swarm-runs/ablate-a3/desk-planfirst-1"
+      "dir": "runs/ablate-a3/desk-planfirst-1"
     }
   ]
 }

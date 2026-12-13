@@ -67,7 +67,7 @@ function buildHistory(targetTokens: number, seed = 7) {
   const planted: any = suite === "hard" ? plantsHard() : suite === "unflagged" ? plantsUnflagged() : plants()
   const { steps, probes } = planted
   const pending = [...steps].sort((a, b) => a.at - b.at)
-  const next = filler(process.env.CORPUS ?? "/home/claude/corpus/miden-vm", seed)()
+  const next = filler(process.env.CORPUS ?? "./corpus/miden-vm", seed)()
   const targetChars = targetTokens * CHARS_PER_TOKEN
   let chars = 0
   const add = (msgs: any[], session = "root", agent = "build") => {

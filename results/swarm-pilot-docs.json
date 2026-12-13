@@ -51,7 +51,7 @@
       },
       "errors": [],
       "checkOutput": "FACTS      0 of 0 cells right (0 rows reported)\nCONFLICTS  0 cells where agents disagree\nQUOTES     0 of 0 fact rows quote their source and contain the number\nCLAIMS     130 of 130 valid; counted per agent (max 15): v014=25 v015=26 v016=32 v017=20 lead=27\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 6294 characters\nSCORE 75/95",
-      "dir": "/home/claude/swarm-runs/pilot-docs/docsdesk-shared-actions-1"
+      "dir": "runs/pilot-docs/docsdesk-shared-actions-1"
     }
   ]
 }

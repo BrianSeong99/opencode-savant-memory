@@ -32,7 +32,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-shared-1",
+   "dir": "runs/ablate-a/desk-shared-1",
    "batch": "ablate-a"
   },
   {
@@ -67,7 +67,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-isolated-2",
+   "dir": "runs/ablate-a/desk-isolated-2",
    "batch": "ablate-a"
   },
   {
@@ -102,7 +102,7 @@
    },
    "errors": [],
    "checkOutput": "t 'TRADE 2031-01-15 BUY DOVE 14 110.37 1.55'\ncheck_prices.csv: 3 of 31 lines right\n  first difference: want 'TRADE 2032-01-13 SELL CORK 35 57.64 2.02' got 'FINAL cash 4215.95 shares AXE:39,BOLT:12,CORK:35 equity 9898.35 trades 3'\nSCORE 6/51",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-isolated-1",
+   "dir": "runs/ablate-a/desk-isolated-1",
    "batch": "ablate-a"
   },
   {
@@ -137,7 +137,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-shared-actions-3",
+   "dir": "runs/ablate-a/desk-shared-actions-3",
    "batch": "ablate-a"
   },
   {
@@ -172,7 +172,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-shared-actions-1",
+   "dir": "runs/ablate-a/desk-shared-actions-1",
    "batch": "ablate-a"
   },
   {
@@ -207,7 +207,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-briefing-1",
+   "dir": "runs/ablate-a/desk-briefing-1",
    "batch": "ablate-a"
   },
   {
@@ -242,7 +242,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-briefing-2",
+   "dir": "runs/ablate-a/desk-briefing-2",
    "batch": "ablate-a"
   },
   {
@@ -277,7 +277,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-planfirst-3",
+   "dir": "runs/ablate-a/desk-planfirst-3",
    "batch": "ablate-a"
   },
   {
@@ -312,7 +312,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a/desk-shared-3",
+   "dir": "runs/ablate-a/desk-shared-3",
    "batch": "ablate-a"
   },
   {
@@ -347,7 +347,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a2/desk-briefing-1",
+   "dir": "runs/ablate-a2/desk-briefing-1",
    "batch": "ablate-a2"
   },
   {
@@ -382,7 +382,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a2/desk-shared-1",
+   "dir": "runs/ablate-a2/desk-shared-1",
    "batch": "ablate-a2"
   },
   {
@@ -417,7 +417,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a2/desk-shared-actions-1",
+   "dir": "runs/ablate-a2/desk-shared-actions-1",
    "batch": "ablate-a2"
   },
   {
@@ -452,7 +452,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a2/desk-isolated-1",
+   "dir": "runs/ablate-a2/desk-isolated-1",
    "batch": "ablate-a2"
   },
   {
@@ -487,7 +487,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a2/desk-planfirst-1",
+   "dir": "runs/ablate-a2/desk-planfirst-1",
    "batch": "ablate-a2"
   },
   {
@@ -523,7 +523,7 @@
    },
    "errors": [],
    "checkOutput": "ok",
-   "dir": "/home/claude/swarm-runs/ablate-a3/desk-planfirst-1",
+   "dir": "runs/ablate-a3/desk-planfirst-1",
    "batch": "ablate-a3"
   }
  ],

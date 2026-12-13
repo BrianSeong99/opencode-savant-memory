@@ -58,7 +58,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/stats-shared-1"
+      "dir": "runs/full-r2/stats-shared-1"
     },
     {
       "task": "stats",
@@ -90,7 +90,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/stats-isolated-1"
+      "dir": "runs/full-r2/stats-isolated-1"
     },
     {
       "task": "settings",
@@ -122,7 +122,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/settings-isolated-1"
+      "dir": "runs/full-r2/settings-isolated-1"
     },
     {
       "task": "codec",
@@ -154,7 +154,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/codec-isolated-1"
+      "dir": "runs/full-r2/codec-isolated-1"
     },
     {
       "task": "codec",
@@ -186,7 +186,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/codec-shared-1"
+      "dir": "runs/full-r2/codec-shared-1"
     },
     {
       "task": "settings",
@@ -218,7 +218,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/settings-shared-1"
+      "dir": "runs/full-r2/settings-shared-1"
     },
     {
       "task": "events",
@@ -250,7 +250,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/events-isolated-1"
+      "dir": "runs/full-r2/events-isolated-1"
     },
     {
       "task": "events",
@@ -282,7 +282,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/events-shared-1"
+      "dir": "runs/full-r2/events-shared-1"
     },
     {
       "task": "textcli",
@@ -314,7 +314,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/textcli-shared-1"
+      "dir": "runs/full-r2/textcli-shared-1"
     },
     {
       "task": "schema",
@@ -346,7 +346,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/schema-isolated-1"
+      "dir": "runs/full-r2/schema-isolated-1"
     },
     {
       "task": "schema",
@@ -378,7 +378,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/schema-shared-1"
+      "dir": "runs/full-r2/schema-shared-1"
     },
     {
       "task": "people",
@@ -410,7 +410,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/people-shared-1"
+      "dir": "runs/full-r2/people-shared-1"
     },
     {
       "task": "people",
@@ -441,8 +441,8 @@
         "cost": 0.00631
       },
       "errors": [],
-      "checkOutput": "Traceback (most recent call last):\n  File \"/home/claude/swarm-runs/full-r2/people-isolated-1/check_people.py\", line 7, in <module>\n    assert p.stdout.strip() == \"Ada Lovelace\", repr(p.stdout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '\\n'",
-      "dir": "/home/claude/swarm-runs/full-r2/people-isolated-1"
+      "checkOutput": "Traceback (most recent call last):\n  File \"runs/full-r2/people-isolated-1/check_people.py\", line 7, in <module>\n    assert p.stdout.strip() == \"Ada Lovelace\", repr(p.stdout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '\\n'",
+      "dir": "runs/full-r2/people-isolated-1"
     },
     {
       "task": "textcli",
@@ -474,7 +474,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/textcli-isolated-1"
+      "dir": "runs/full-r2/textcli-isolated-1"
     },
     {
       "task": "site",
@@ -506,7 +506,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/site-shared-1"
+      "dir": "runs/full-r2/site-shared-1"
     },
     {
       "task": "units",
@@ -538,7 +538,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/units-shared-1"
+      "dir": "runs/full-r2/units-shared-1"
     },
     {
       "task": "template",
@@ -570,7 +570,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/template-shared-1"
+      "dir": "runs/full-r2/template-shared-1"
     },
     {
       "task": "units",
@@ -602,7 +602,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/units-isolated-1"
+      "dir": "runs/full-r2/units-isolated-1"
     },
     {
       "task": "site",
@@ -634,7 +634,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/site-isolated-1"
+      "dir": "runs/full-r2/site-isolated-1"
     },
     {
       "task": "template",
@@ -666,7 +666,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/full-r2/template-isolated-1"
+      "dir": "runs/full-r2/template-isolated-1"
     }
   ]
 }

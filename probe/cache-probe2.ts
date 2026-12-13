@@ -6,7 +6,7 @@ function corpus(chars: number): string {
   const out: string[] = []; let n = 0
   const walk = (dir: string) => { for (const name of readdirSync(dir).sort()) { if (n >= chars) return; const p = path.join(dir, name); const s = statSync(p)
     if (s.isDirectory()) { if (!name.startsWith(".") && name !== "target") walk(p) } else if (name.endsWith(".rs")) { const t = readFileSync(p, "utf8"); out.push(`// ${p}\n${t}`); n += t.length } } }
-  walk("/home/claude/corpus/miden-vm"); return out.join("\n").slice(0, chars)
+  walk(process.env.CORPUS ?? "./corpus/miden-vm"); return out.join("\n").slice(0, chars)
 }
 async function call(label: string, messages: any[]) {
   const t = Date.now()

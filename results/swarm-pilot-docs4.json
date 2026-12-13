@@ -51,7 +51,7 @@
       },
       "errors": [],
       "checkOutput": "rce and contain the number\nCLAIMS     135 of 135 valid; counted per agent (max 15): v014=28 v015=30 v016=30 v017=23 lead=24\nCOVERAGE   26 of 467 documents quoted correctly at least once\nCHANGES    0 findings from two documents; counted per agent (max 10): v014=0 v015=0 v016=0 v017=0 lead=0\nMOVES      0 of 0 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 4580 characters\nSCORE 101/632",
-      "dir": "/home/claude/swarm-runs/pilot-docs4/docsdesk-isolated-1"
+      "dir": "runs/pilot-docs4/docsdesk-isolated-1"
     },
     {
       "task": "docsdesk-ex",
@@ -86,7 +86,7 @@
       },
       "errors": [],
       "checkOutput": "rce and contain the number\nCLAIMS     148 of 148 valid; counted per agent (max 15): v014=28 v015=27 v016=40 v017=29 lead=24\nCOVERAGE   26 of 467 documents quoted correctly at least once\nCHANGES    0 findings from two documents; counted per agent (max 10): v014=0 v015=0 v016=0 v017=0 lead=0\nMOVES      0 of 0 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 5585 characters\nSCORE 101/632",
-      "dir": "/home/claude/swarm-runs/pilot-docs4/docsdesk-ex-isolated-1"
+      "dir": "runs/pilot-docs4/docsdesk-ex-isolated-1"
     }
   ]
 }

@@ -1,5 +1,5 @@
 {
- "run": "/home/claude/swarm-runs/research-1/research-shared-actions-1",
+ "run": "runs/research-1/research-shared-actions-1",
  "statements": [
   {
    "sid": "S001",

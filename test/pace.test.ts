@@ -100,7 +100,7 @@ describe("isSavantModel", () => {
   test("recognises SubQ by provider or model name", () => {
     expect(isSavantModel({ providerID: "subq", id: "subq-savant-1.4" })).toBe(true)
     expect(isSavantModel({ providerID: "custom", id: "subq-savant-latest" })).toBe(true)
-    expect(isSavantModel({ providerID: "anthropic", id: "claude-sonnet-4-5" })).toBe(false)
+    expect(isSavantModel({ providerID: "openai", id: "gpt-5" })).toBe(false)
     expect(isSavantModel(undefined)).toBe(false)
   })
 })

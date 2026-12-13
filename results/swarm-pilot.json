@@ -58,7 +58,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/pilot/settings-shared-1"
+      "dir": "runs/pilot/settings-shared-1"
     },
     {
       "task": "codec",
@@ -90,7 +90,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/pilot/codec-isolated-1"
+      "dir": "runs/pilot/codec-isolated-1"
     },
     {
       "task": "settings",
@@ -122,7 +122,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/pilot/settings-isolated-1"
+      "dir": "runs/pilot/settings-isolated-1"
     },
     {
       "task": "codec",
@@ -153,8 +153,8 @@
         "cost": 0.01349
       },
       "errors": [],
-      "checkOutput": "Traceback (most recent call last):\n  File \"/home/claude/swarm-runs/pilot/codec-shared-1/check_codec.py\", line 2, in <module>\n    from decoder import decode\nModuleNotFoundError: No module named 'decoder'",
-      "dir": "/home/claude/swarm-runs/pilot/codec-shared-1"
+      "checkOutput": "Traceback (most recent call last):\n  File \"runs/pilot/codec-shared-1/check_codec.py\", line 2, in <module>\n    from decoder import decode\nModuleNotFoundError: No module named 'decoder'",
+      "dir": "runs/pilot/codec-shared-1"
     },
     {
       "task": "people",
@@ -186,7 +186,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/pilot/people-isolated-1"
+      "dir": "runs/pilot/people-isolated-1"
     },
     {
       "task": "units",
@@ -218,7 +218,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/pilot/units-isolated-1"
+      "dir": "runs/pilot/units-isolated-1"
     },
     {
       "task": "people",
@@ -250,7 +250,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/pilot/people-shared-1"
+      "dir": "runs/pilot/people-shared-1"
     },
     {
       "task": "units",
@@ -282,7 +282,7 @@
       },
       "errors": [],
       "checkOutput": "ok",
-      "dir": "/home/claude/swarm-runs/pilot/units-shared-1"
+      "dir": "runs/pilot/units-shared-1"
     }
   ]
 }

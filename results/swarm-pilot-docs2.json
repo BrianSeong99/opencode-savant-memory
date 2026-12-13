@@ -61,7 +61,7 @@
       },
       "errors": [],
       "checkOutput": "FACTS      0 of 0 cells right (0 rows reported)\nCONFLICTS  0 cells where agents disagree\nQUOTES     0 of 0 fact rows quote their source and contain the number\nCLAIMS     111 of 136 valid; counted per agent (max 15): v014=26 v015=29 v016=0 v017=22 lead=34\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 5884 characters\nSCORE 60/95",
-      "dir": "/home/claude/swarm-runs/pilot-docs2/docsdesk-isolated-1"
+      "dir": "runs/pilot-docs2/docsdesk-isolated-1"
     },
     {
       "task": "docsdesk",
@@ -96,7 +96,7 @@
       },
       "errors": [],
       "checkOutput": "FACTS      0 of 0 cells right (0 rows reported)\nCONFLICTS  0 cells where agents disagree\nQUOTES     0 of 0 fact rows quote their source and contain the number\nCLAIMS     134 of 134 valid; counted per agent (max 15): v014=31 v015=23 v016=31 v017=25 lead=24\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 4768 characters\nSCORE 75/95",
-      "dir": "/home/claude/swarm-runs/pilot-docs2/docsdesk-shared-actions-1"
+      "dir": "runs/pilot-docs2/docsdesk-shared-actions-1"
     },
     {
       "task": "docsdesk",
@@ -131,7 +131,7 @@
       },
       "errors": [],
       "checkOutput": "FACTS      0 of 0 cells right (0 rows reported)\nCONFLICTS  0 cells where agents disagree\nQUOTES     0 of 0 fact rows quote their source and contain the number\nCLAIMS     102 of 169 valid; counted per agent (max 15): v014=43 v015=0 v016=24 v017=0 lead=35\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 6206 characters\nSCORE 45/95",
-      "dir": "/home/claude/swarm-runs/pilot-docs2/docsdesk-isolated-2"
+      "dir": "runs/pilot-docs2/docsdesk-isolated-2"
     },
     {
       "task": "docsdesk",
@@ -166,7 +166,7 @@
       },
       "errors": [],
       "checkOutput": "FACTS      0 of 0 cells right (0 rows reported)\nCONFLICTS  0 cells where agents disagree\nQUOTES     0 of 0 fact rows quote their source and contain the number\nCLAIMS     138 of 138 valid; counted per agent (max 15): v014=36 v015=23 v016=25 v017=19 lead=35\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 6076 characters\nSCORE 75/95",
-      "dir": "/home/claude/swarm-runs/pilot-docs2/docsdesk-shared-actions-2"
+      "dir": "runs/pilot-docs2/docsdesk-shared-actions-2"
     }
   ]
 }

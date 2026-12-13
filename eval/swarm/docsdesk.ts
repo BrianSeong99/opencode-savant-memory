@@ -10,7 +10,7 @@ import path from "node:path"
 import type { SwarmTask } from "./tasks"
 
 const research = path.resolve(import.meta.dir, "..", "research")
-const corpus = process.env.DOCS_DESK_CORPUS ?? "/home/claude/pilot-corpus"
+const corpus = process.env.DOCS_DESK_CORPUS ?? "./pilot-corpus"
 const VERSIONS = ["0.14", "0.15", "0.16", "0.17"]
 const agentOf = (v: string) => "v" + v.replace(".", "")
 const AGENTS = [...VERSIONS.map(agentOf), "lead"]

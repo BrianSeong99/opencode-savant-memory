@@ -1,16 +1,15 @@
 # opencode-savant-memory
 
-Memory for [OpenCode](https://opencode.ai) that keeps the whole task, backed by [SubQ Savant](https://subq.ai) and its 4M-token window.
+Shared long-term memory for [OpenCode](https://opencode.ai) agents and agent teams, backed by [SubQ Savant](https://subq.ai) and its 4M-token window.
 
-OpenCode keeps a session going by summarizing it when the window fills. A summary keeps what looked important at the time. This plugin keeps everything instead, in an append-only log on your disk, and uses Savant to read all of it when it matters.
+Agents working in parallel normally cannot see each other, and a long session forgets by summarizing itself. This plugin gives every agent of a task one memory: an append-only log on your disk that all of them write to and read from, and that Savant can read in full, together with whole folders of files, when it matters.
 
 It does four things:
 
-1. **Hand-overs from the full history.** When the window fills, Savant writes the hand-over note from the complete log, not from the previous summary.
+1. **Shared memory for agents working in parallel.** Every agent and subagent writes to one log. A subagent starts with what the task already knows, and in shared mode each agent is shown what the others said and did since its own last step. A guard stops one agent from writing over another's newer work. On a seven-agent research task this gave the same score in 38% fewer steps and at 40% less cost.
 2. **Recall.** Every agent and subagent gets a `memory_recall` tool that answers questions from the complete log, with citations.
-3. **A shared log for agents working in parallel.** Subagents start with what the task already knows. A guard stops one agent from writing over another's newer work. In shared mode, each agent also sees what the others did since its last step.
-
-4. **Recall over whole documents.** `memory_recall` can also read files or folders in full, all at once, in the same request as the history: about 3M tokens fit. An agent on any model can ask one question over every document of a project, with no index and no retrieval step.
+3. **Recall over whole documents.** `memory_recall` can also read files or folders in full, all at once, in the same request as the history: about 3M tokens fit. An agent on any model can ask one question over every document of a project, with no index and no retrieval step.
+4. **Hand-overs from the full history.** When an agent's window fills, Savant writes the hand-over note from the complete log, not from the previous summary.
 
 Your agents can run on any model. Savant is only required for the hand-overs, recall and briefings, and for agents that should carry very long shared histories themselves.
 
@@ -32,7 +31,7 @@ The files come first in the request and are sent in path order, so a second ques
 Requires OpenCode 2.5 or later and a SubQ API key.
 
 ```sh
-opencode plugin add 'git+https://github.com/<owner>/opencode-savant-memory.git'
+opencode plugin add 'git+https://github.com/BrianSeong99/opencode-savant-memory.git'
 export SUBQ_API_KEY=...
 ```
 
@@ -42,7 +41,7 @@ That adds the plugin to your global OpenCode config with the defaults. To set op
 {
   "plugins": [
     {
-      "package": "git+https://github.com/<owner>/opencode-savant-memory.git",
+      "package": "git+https://github.com/BrianSeong99/opencode-savant-memory.git",
       "options": { "swarm": "shared" }
     }
   ]

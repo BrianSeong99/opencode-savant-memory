@@ -61,7 +61,7 @@
       },
       "errors": [],
       "checkOutput": "rce and contain the number\nCLAIMS     136 of 136 valid; counted per agent (max 15): v014=25 v015=26 v016=30 v017=23 lead=32\nCOVERAGE   27 of 467 documents quoted correctly at least once\nCHANGES    0 findings from two documents; counted per agent (max 10): v014=0 v015=0 v016=0 v017=0 lead=0\nMOVES      0 of 0 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 4704 characters\nSCORE 102/632",
-      "dir": "/home/claude/swarm-runs/pilot-docs3/docsdesk-isolated-1"
+      "dir": "runs/pilot-docs3/docsdesk-isolated-1"
     },
     {
       "task": "docsdesk",
@@ -96,7 +96,7 @@
       },
       "errors": [],
       "checkOutput": "urce and contain the number\nCLAIMS     123 of 123 valid; counted per agent (max 15): v014=25 v015=18 v016=26 v017=22 lead=32\nCOVERAGE   22 of 467 documents quoted correctly at least once\nCHANGES    0 findings from two documents; counted per agent (max 10): v014=0 v015=0 v016=0 v017=0 lead=0\nMOVES      0 of 0 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 4820 characters\nSCORE 97/632",
-      "dir": "/home/claude/swarm-runs/pilot-docs3/docsdesk-shared-actions-1"
+      "dir": "runs/pilot-docs3/docsdesk-shared-actions-1"
     },
     {
       "task": "docsdesk-ex",
@@ -131,7 +131,7 @@
       },
       "errors": [],
       "checkOutput": "rce and contain the number\nCLAIMS     141 of 141 valid; counted per agent (max 15): v014=22 v015=28 v016=34 v017=30 lead=27\nCOVERAGE   25 of 467 documents quoted correctly at least once\nCHANGES    0 findings from two documents; counted per agent (max 10): v014=0 v015=0 v016=0 v017=0 lead=0\nMOVES      0 of 0 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 5291 characters\nSCORE 100/632",
-      "dir": "/home/claude/swarm-runs/pilot-docs3/docsdesk-ex-isolated-1"
+      "dir": "runs/pilot-docs3/docsdesk-ex-isolated-1"
     },
     {
       "task": "docsdesk-ex",
@@ -166,7 +166,7 @@
       },
       "errors": [],
       "checkOutput": "rce and contain the number\nCLAIMS     122 of 122 valid; counted per agent (max 15): v014=32 v015=25 v016=22 v017=19 lead=24\nCOVERAGE   25 of 467 documents quoted correctly at least once\nCHANGES    0 findings from two documents; counted per agent (max 10): v014=0 v015=0 v016=0 v017=0 lead=0\nMOVES      0 of 0 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 5756 characters\nSCORE 100/632",
-      "dir": "/home/claude/swarm-runs/pilot-docs3/docsdesk-ex-shared-actions-1"
+      "dir": "runs/pilot-docs3/docsdesk-ex-shared-actions-1"
     }
   ]
 }
