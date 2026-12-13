@@ -23,7 +23,9 @@ const MARKER = "[savant-memory handover]"
 
 function clip(text: string, { head, tail }: ClipOptions) {
   if (text.length <= head + tail + 200) return text
-  return `${text.slice(0, head)}\n…[${text.length - head - tail} chars omitted]…\n${text.slice(-tail)}`
+  // `slice(-0)` would return the whole string, so an empty tail must be explicit.
+  const end = tail > 0 ? text.slice(-tail) : ""
+  return `${text.slice(0, head)}\n…[${text.length - head - tail} chars omitted]…\n${end}`
 }
 
 function asText(value: unknown): string {

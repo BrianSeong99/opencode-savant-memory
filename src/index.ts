@@ -1,6 +1,5 @@
 import { appendFileSync } from "node:fs"
 import path from "node:path"
-import { Plugin } from "@opencode/plugin"
 import { Schema } from "effect"
 import { MARKER, MemoryStore, type ClipOptions } from "./store.js"
 import { askSavant, type SavantOptions } from "./savant.js"
@@ -56,9 +55,8 @@ What the agent was in the middle of, the latest test or build result, and anythi
 The concrete next actions.
 Finish with one line reminding the agent it can ask \`memory_recall\` for any detail.`
 
-export default Plugin.define({
-  id: "savant-memory",
-  setup: async (ctx) => {
+export async function setup(ctx: any) {
+  {
     const opts = (ctx.options ?? {}) as Record<string, any>
     const mode: "memory" | "record" | "off" = (process.env.SAVANT_MEMORY_MODE as any) ?? opts.mode ?? "memory"
     if (mode === "off") return
@@ -216,5 +214,8 @@ export default Plugin.define({
           },
         })
     })
-  },
-})
+  }
+}
+
+/** OpenCode loads this. `Plugin.define` is an identity function, so a plain object is the same thing. */
+export default { id: "savant-memory", setup }
