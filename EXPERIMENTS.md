@@ -268,7 +268,7 @@ Eleven runs, one swarm at a time. "With an example" is the same brief plus one l
 | with an example | shared | 1 | 0 | 122 of 122 | 214 | |
 
 **Result:**
-- **Savant copies quotes exactly.** Every quote that pointed at a real file was in that file, in all eleven runs (1,340 quotes). The only failures were wrong file paths. Grading by quote works.
+- **Savant copies quotes exactly.** Every quote that pointed at a real file was in that file, in all eleven runs (1,420 quotes). The only failures were wrong file paths. Grading by quote works.
 - **Isolated readers sometimes disagree on a convention the brief left open.** In two of four isolated runs, one or two readers wrote paths relative to their own version folder (`builder/migration/...` instead of `v0.16/builder/migration/...`), which made all of their findings unusable to the script. It did not happen in any of four shared runs. In the shared logs the agents can be seen settling it: "ids v017-N ... file relative to corpus/. Other readers may want to match."
 - **Four runs each is too few to call that established** (3 of 16 readers against 0 of 16 could come from chance about one time in nine). And one example line in the brief removed it without any sharing. It is the same pattern as section 10: the shared log covers for what the instructions leave open.
 - **Nobody reads more than the deliverable makes them.** In every run the agents quoted 21 to 29 of the 467 documents of any size, kept their contexts under 165K tokens and finished in minutes. They found the migration guides and stopped. A task only becomes long for Savant if breadth is something the score demands.
