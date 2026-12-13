@@ -18,6 +18,9 @@ export interface Probe {
   mustNot?: RegExp[]
   /** Keywords the hand-over note should carry for this fact (empty = not a hand-over fact). */
   handover?: RegExp[]
+  /** For list questions: the answer should name these; it passes when at least `need` are named. */
+  items?: RegExp[]
+  need?: number
 }
 
 const user = (text: string): Msg => ({ role: "user", content: [{ type: "text", text }] })

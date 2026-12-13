@@ -19,6 +19,7 @@ import { MemoryStore, renderMessage } from "../src/store"
 import { askSavant, chat, type SavantOptions } from "../src/savant"
 import { HANDOVER_QUESTION } from "../src/prompts"
 import { filler, plants, type Probe } from "./scenario"
+import { denseFacts, plantsHard } from "./scenario-hard"
 import { FIRST, UPDATE } from "./opencode-prompts"
 
 const arg = (name: string, def?: string) => {
@@ -28,6 +29,7 @@ const arg = (name: string, def?: string) => {
 const parseSize = (s: string) => Math.round(parseFloat(s) * (s.endsWith("m") ? 1e6 : s.endsWith("k") ? 1e3 : 1))
 const sizes = (arg("sizes", "100k") as string).split(",").map(parseSize)
 const label = arg("label", "run") as string
+const suite = arg("suite", "basic") as string
 const arms = new Set((arg("arms", "memory") as string).split(","))
 const ragBudgets = (arg("rag", "8k,64k") as string).split(",").map(parseSize)
 const CHARS_PER_TOKEN = 3.6 // measured: 3,563,526 chars = 992,795 Savant prompt tokens
@@ -52,13 +54,16 @@ function score(p: Probe, answer: string) {
   const a = plain(answer)
   const missing = p.must.filter((r) => !r.test(a)).map(String)
   const forbidden = (p.mustNot ?? []).filter((r) => r.test(a)).map(String)
-  return { pass: missing.length === 0 && forbidden.length === 0, missing, forbidden }
+  const named = p.items ? p.items.filter((r) => r.test(a)).length : undefined
+  const enough = p.items ? named! >= (p.need ?? p.items.length) : true
+  return { pass: missing.length === 0 && forbidden.length === 0 && enough, missing, forbidden, named, of: p.items?.length }
 }
 
 function buildHistory(targetTokens: number, seed = 7) {
   const dir = mkdtempSync(path.join(tmpdir(), "savant-eval-"))
   const store = new MemoryStore(dir, "root")
-  const { steps, probes } = plants()
+  const planted: any = suite === "hard" ? plantsHard() : plants()
+  const { steps, probes } = planted
   const pending = [...steps].sort((a, b) => a.at - b.at)
   const next = filler(process.env.CORPUS ?? "/home/claude/corpus/miden-vm", seed)()
   const targetChars = targetTokens * CHARS_PER_TOKEN
@@ -76,7 +81,7 @@ function buildHistory(targetTokens: number, seed = 7) {
     if (chars >= targetChars && !pending.length) break
     add(next.next().value as any[])
   }
-  return { store, probes }
+  return { store, probes: probes as Probe[], handoverChecks: planted.handoverChecks as { id: string; re: RegExp }[] | undefined }
 }
 
 async function ask(arm: string, context: string, probes: Probe[]) {
@@ -85,7 +90,7 @@ async function ask(arm: string, context: string, probes: Probe[]) {
     const a = await askSavant(savant, context, p.question)
     rows.push({ id: p.id, category: p.category, ...score(p, a.text), ms: a.ms, retried: a.retried, usage: a.usage, answer: a.text })
     console.log(
-      `  ${arm.padEnd(9)} ${p.id.padEnd(20)} ${rows.at(-1)!.pass ? "PASS" : "fail"} ${a.ms}ms cached=${a.usage?.cached_tokens}/${a.usage?.prompt_tokens}${a.retried ? ` retried=${a.retried}` : ""}`,
+      `  ${arm.padEnd(9)} ${p.id.padEnd(20)} ${rows.at(-1)!.pass ? "PASS" : "fail"}${rows.at(-1)!.of ? ` (${rows.at(-1)!.named}/${rows.at(-1)!.of})` : ""} ${a.ms}ms cached=${a.usage?.cached_tokens}/${a.usage?.prompt_tokens}${a.retried ? ` retried=${a.retried}` : ""}`,
     )
   }
   return rows
@@ -175,24 +180,29 @@ async function ragArm(history: string, probes: Probe[], budgetTokens: number) {
     const context = retrieve(p.question, budgetTokens * CHARS_PER_TOKEN)
     const a = await askSavant(savant, context, p.question)
     rows.push({ id: p.id, category: p.category, ...score(p, a.text), ms: a.ms, usage: a.usage, answer: a.text })
-    console.log(`  rag-${String(budgetTokens / 1000)}k`.padEnd(12) + `${p.id.padEnd(20)} ${rows.at(-1)!.pass ? "PASS" : "fail"} ${a.ms}ms prompt=${a.usage?.prompt_tokens}`)
+    console.log(`  rag-${String(budgetTokens / 1000)}k`.padEnd(12) + `${p.id.padEnd(20)} ${rows.at(-1)!.pass ? "PASS" : "fail"}${rows.at(-1)!.of ? ` (${rows.at(-1)!.named}/${rows.at(-1)!.of})` : ""} ${a.ms}ms prompt=${a.usage?.prompt_tokens}`)
   }
   return { budgetTokens, rows }
 }
 
-const coverage = (text: string, probes: Probe[]) => {
-  const facts = probes.filter((p) => p.handover?.length)
+const coverage = (text: string, probes: Probe[], checks?: { id: string; re: RegExp }[]) => {
   const t = plain(text)
+  if (checks) {
+    const hit = checks.filter((c) => c.re.test(t))
+    const dense = denseFacts().filter((d) => new RegExp(`\\b${d.value}\\b`).test(t)).length
+    return { covered: hit.length, of: checks.length, missing: checks.filter((c) => !hit.includes(c)).map((c) => c.id), denseFacts: dense, chars: text.length }
+  }
+  const facts = probes.filter((p) => p.handover?.length)
   const hit = facts.filter((p) => p.handover!.every((r) => r.test(t)))
   return { covered: hit.length, of: facts.length, missing: facts.filter((p) => !hit.includes(p)).map((p) => p.id) }
 }
 
 if (!savant.apiKey) throw new Error("Set SUBQ_API_KEY")
-const out: any = { label, date: new Date().toISOString(), model: savant.model, windowTokens: WINDOW_TOKENS, sizes: [] }
+const out: any = { label, suite, date: new Date().toISOString(), model: savant.model, windowTokens: WINDOW_TOKENS, sizes: [] }
 mkdirSync("results", { recursive: true })
 const file = `results/${out.date.slice(0, 16).replace(/[:T]/g, "-")}-${label}.json`
 for (const tokens of sizes) {
-  const { store, probes } = buildHistory(tokens)
+  const { store, probes, handoverChecks } = buildHistory(tokens)
   const t = store.transcript(1e9)
   console.log(`\n== ${tokens.toLocaleString()} tokens target: ${t.total} entries, ${t.text.length.toLocaleString()} chars`)
   const entry: any = { targetTokens: tokens, entries: t.total, chars: t.text.length }
@@ -204,13 +214,13 @@ for (const tokens of sizes) {
   }
   if (arms.has("baseline") && t.text.length > WINDOW_TOKENS * CHARS_PER_TOKEN) {
     const b = await baselineArm(t.text, probes)
-    entry.baseline = { ...b, coverage: coverage(b.handover, probes) }
+    entry.baseline = { ...b, coverage: coverage(b.handover, probes, handoverChecks) }
     writeFileSync(file, JSON.stringify(out, null, 2))
   }
   if (arms.has("memory")) {
     const memory = await memoryArm(t.text, probes)
     entry.promptTokens = memory.rows[0].usage?.prompt_tokens
-    entry.memory = { ...memory, coverage: coverage(memory.handover, probes) }
+    entry.memory = { ...memory, coverage: coverage(memory.handover, probes, handoverChecks) }
     writeFileSync(file, JSON.stringify(out, null, 2))
   }
 }
@@ -223,8 +233,18 @@ const cache = (rows: any[]) => {
   const p = rows.slice(1).reduce((a, r) => a + (r.usage?.prompt_tokens ?? 0), 0)
   return p ? `${((c / p) * 100).toFixed(1)}%` : "?"
 }
+const byCat = (rows: any[]) => {
+  const m = new Map<string, [number, number]>()
+  for (const r of rows) {
+    const c = m.get(r.category) ?? [0, 0]
+    m.set(r.category, [c[0] + (r.pass ? 1 : 0), c[1] + 1])
+  }
+  return [...m].map(([k, [a, b]]) => `${k} ${a}/${b}`).join(", ")
+}
 for (const s of out.sizes) {
   console.log(`${s.targetTokens.toLocaleString()} tokens (${s.entries} entries)`)
+  for (const [name, rows] of [["memory", s.memory?.rows], ["baseline", s.baseline?.rows], ...(s.rag ?? []).map((r: any) => [`rag-${r.budgetTokens / 1000}k`, r.rows])] as [string, any[]][])
+    if (rows) console.log(`    ${name.padEnd(9)} by category: ${byCat(rows)}`)
   if (s.memory)
     console.log(`  memory    ${acc(s.memory.rows)} probes | hand-over ${s.memory.coverage.covered}/${s.memory.coverage.of} | median ${med(s.memory.rows)}ms | warm cache ${cache(s.memory.rows)}`)
   if (s.baseline)
