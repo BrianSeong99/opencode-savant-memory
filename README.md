@@ -1,65 +1,127 @@
 # opencode-savant-memory
 
-Long-horizon memory for [OpenCode](https://opencode.ai), built on SubQ Savant's 4M-token context.
+Memory for [OpenCode](https://opencode.ai) that keeps the whole task, backed by [SubQ Savant](https://subq.ai) and its 4M-token window.
 
-Coding agents forget. When the context window fills, the harness compacts: it summarizes the session and throws the details away. Rules you set an hour ago, approaches that already failed, and the reasons behind decisions get lost, so the agent repeats or undoes its own work.
+OpenCode keeps a session going by summarizing it when the window fills. A summary keeps what looked important at the time. This plugin keeps everything instead, in an append-only log on your disk, and uses Savant to read all of it when it matters.
 
-This plugin keeps everything instead:
+It does three things:
 
-1. **Records** every user message, agent reply, tool call and tool result into an append-only log. Subagents write to their parent's log, so a whole task shares one memory.
-2. **Replaces compaction.** When OpenCode's window fills, Savant reads the *complete* raw history (not just what is left in the window) and writes the hand-over note the agent continues from: goal, user rules, done, tried-and-failed, decisions, current state, next steps.
-3. **Adds a `memory_recall` tool** that any agent or subagent can call ("was this fix already tried?", "what did the user say about migrations?"). Savant answers from the full history with `[#n]` citations.
+1. **Hand-overs from the full history.** When the window fills, Savant writes the hand-over note from the complete log, not from the previous summary.
+2. **Recall.** Every agent and subagent gets a `memory_recall` tool that answers questions from the complete log, with citations.
+3. **A shared log for agents working in parallel.** Subagents start with what the task already knows. A guard stops one agent from writing over another's newer work. In shared mode, each agent also sees what the others did since its last step.
 
-### Two modes
-
-- **Single agent:** one agent with complete memory. Compaction no longer loses details, and the agent can ask its past.
-- **Swarm (default on):** the main agent and every parallel subagent read from and write into **one shared memory**. When a subagent starts, Savant reads the shared history and briefs it on its task: rules, what other agents did or claimed, what already failed. Agents can post short notes to each other with `memory_post` ("claiming src/auth/*", "lodash upgrade breaks the build"), and ask `memory_recall` about each other's work. Turn it off with `SAVANT_MEMORY_SWARM=false`.
-
-Because the log only grows at the end, the prompt prefix stays the same between calls, so Savant's prompt cache keeps hitting. In the smoke test, recall over 83K tokens of history took 4.2 s with 99.8% of the prompt served from cache.
-
-## Does it need long context? Measured.
-
-25 questions over a 1M-token synthetic coding session, same model (Savant) answering in every arm. Details and caveats are in `EXPERIMENTS.md`.
-
-| | Savant memory (reads everything) | OpenCode compaction | Keyword retrieval (BM25, up to 64K) |
-|---|---|---|---|
-| Things the user said out loud (18 questions) | 18/18 | 18/18 | 14/18 |
-| Things nobody flagged at the time (7 questions) | **7/7** | 2/7 | 4/7 |
-| Total | **25/25** | 20/25 | 18/25 |
-
-The gap is on questions like "list every place the docs the agent wrote contradict what its own tool outputs showed". A summary dropped those details; retrieval found the doc edits but had no keyword path to the tool outputs they contradict. Memory found all five, with citations. A recall over 993K tokens took a median of 5.7 s with the prompt fully cached.
-
-Run it yourself:
-
-```sh
-bun test                                                     # 42 unit tests, no network
-SUBQ_API_KEY=... bun eval/run.ts --suite unflagged --sizes 1m --arms rag,baseline,memory
-```
+Your agents can run on any model. Savant is only required for the hand-overs, recall and briefings, and for agents that should carry very long shared histories themselves.
 
 ## Install
 
+Requires OpenCode 2.5 or later and a SubQ API key.
+
 ```sh
-mkdir -p .opencode/plugins
-git clone <this repo> .opencode/plugins/savant-memory
-export SUBQ_API_KEY=...   # from console.subq.ai
+opencode plugin add 'git+https://github.com/<owner>/opencode-savant-memory.git'
+export SUBQ_API_KEY=...
 ```
 
-OpenCode v2 loads plugins in `.opencode/plugins/` automatically.
+That adds the plugin to your global OpenCode config with the defaults. To set options, change the entry in `opencode.json` to the long form:
 
-## Options
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "git+https://github.com/<owner>/opencode-savant-memory.git",
+      "options": { "swarm": "shared" }
+    }
+  ]
+}
+```
 
-Environment variables (or plugin `options` in `opencode.json`):
+For one project only, copy this repository into `.opencode/plugins/savant-memory/` instead. OpenCode asks you to approve a project plugin before it runs.
 
-| Variable | Default | Meaning |
+## Settings
+
+Every setting can be given as an option or as an environment variable. The environment variable wins.
+
+| Option | Environment variable | Default | What it does |
+|---|---|---|---|
+| `mode` | `SAVANT_MEMORY_MODE` | `memory` | `memory`: everything below. `record`: only keep the log. `off`: do nothing. |
+| `swarm` | `SAVANT_MEMORY_SWARM` | `briefing` | How agents on one task share. `briefing`: a subagent starts with a short briefing written by Savant, and agents can post notes. `shared`: each agent is also shown what the others did since its last step. `off`: nothing is shared. |
+| `guard` | `SAVANT_MEMORY_GUARD` | on unless `swarm` is `off` | Refuse a write to a file another agent changed since this agent last read it. |
+| `announce` | `SAVANT_MEMORY_ANNOUNCE` | on in `shared` | Put a line with a short preview in the shared log before a file is written. |
+| `feed` | `SAVANT_MEMORY_FEED` | `auto` | In shared mode, what an agent is shown of the others' work. `all`: everything. `actions`: everything except tool results. `auto`: `all` when the agent's model reads 900K tokens or more, otherwise `actions`. |
+| `catchup` | `SAVANT_MEMORY_CATCHUP` | `auto` | In shared mode, how a subagent starts. `full`: the raw log so far. `briefing`: Savant's summary. `none`. `auto`: `full` on a long window, otherwise `briefing`. |
+| `apiKey` | `SUBQ_API_KEY` | | Your SubQ key. Without it the plugin still records, guards and shares; hand-overs fall back to OpenCode's own and recall says it is unavailable. |
+| `model` | `SAVANT_MEMORY_MODEL` | `subq-savant-latest` | The Savant model used for memory. |
+| `baseURL` | `SUBQ_BASE_URL` | `https://api.subq.ai/v1` | |
+| `dir` | `SAVANT_MEMORY_DIR` | `.opencode/savant-memory` | Where the log lives. |
+| `redact` | `SAVANT_MEMORY_REDACT` | `true` | Strip secrets before anything is logged. |
+| `redactPatterns` | | `[]` | Extra regular expressions to strip. |
+| `maxHistoryChars` | | `11500000` | Largest history sent to Savant (about 3.3M tokens). Older entries are dropped first. |
+| `feedMaxChars`, `catchupMaxChars` | | `2000000`, `6000000` | Upper bounds on one feed block and on a catch-up. The plugin also caps them at 15% and 40% of the agent's window. |
+| `clipHead`, `clipTail` | | `2000`, `800` | Characters kept from the start and end of a long tool result. |
+| `timeoutMs`, `briefingTimeoutMs` | | `300000`, `90000` | |
+
+A setting the plugin does not understand falls back to its default and is reported in the events file.
+
+## How it works
+
+**The log.** Before every model request the plugin appends any new messages to `<dir>/<session>.jsonl`. Subagents write into their top-level session's log. Long tool results are trimmed to their start and end. Nothing is ever removed.
+
+**Hand-over.** When OpenCode starts a compaction, the plugin sends the full log to Savant and hands OpenCode the note it writes: goal, user rules, done so far, tried and failed, decisions, current state, next steps. If Savant fails or there is no key, OpenCode compacts the usual way.
+
+**Recall.** `memory_recall({ question })` sends the full log and the question to Savant. Because the log only grows at the end, repeated questions are served almost entirely from Savant's prompt cache.
+
+**The guard.** There are no locks. Each read and write of a file by each agent is one line in an ordered journal. A write goes ahead when no other agent has touched the file since this agent last read or wrote it. Otherwise that one tool call fails with a message saying who changed the file and to read it again. After two refusals the write goes through, so an agent can never be stuck. With one agent the guard does nothing.
+
+**Shared mode.** On each request, an agent is given a block with the log entries the other agents added since its last step. Blocks are stored and put back in the same position on every later request, so a request only ever grows at its end and the prompt cache keeps hitting. After a compaction the blocks are dropped, because the hand-over was written from the whole log.
+
+Files in the log folder:
+
+| File | Contents |
+|---|---|
+| `<session>.jsonl` | the log |
+| `<session>.feed.jsonl` | what each agent was shown, and where |
+| `<session>.files.jsonl` | the guard's journal of reads and writes |
+| `<session>.events.jsonl` | timings, token counts, refusals and errors |
+
+## What leaves your machine
+
+- The log stays on disk. A `.gitignore` is written into the log folder on first use so it cannot be committed by accident.
+- The log's text is sent to SubQ when a hand-over, a briefing or a recall is needed. Nothing is sent without an API key.
+- Secrets are stripped before anything is written: common key and token formats, private key blocks, passwords in URLs, `.env`-style values, quoted literals assigned to secret-sounding names, and the values of secret-sounding environment variables. This is a filter for well-known shapes, not a guarantee. Add your own with `redactPatterns`.
+- In shared mode, what one agent read is shown to the others. A web page or file with hostile text in it reaches every agent, labelled as a record and not as instructions. Use `feed: "actions"` to leave tool results out.
+
+## Limits
+
+- The guard and the announcements only see OpenCode's `edit`, `write` and `patch` tools. A file changed through the shell (`sed -i`, a generator, `git checkout`) is invisible to them.
+- Hand-overs over a very long history are slow: 142 s over 1M tokens in my test, against about 42 s for a normal compaction.
+- Shared mode has only been tested with two subagents on small tasks.
+- SubQ limits tokens per minute. The plugin retries on a rate limit with backoff.
+
+## Results
+
+All numbers and methods are in [EXPERIMENTS.md](EXPERIMENTS.md), including what did not work.
+
+**Memory against compaction and retrieval** (synthetic 1M-token task history, 25 questions): memory 25 of 25, OpenCode's compaction 20, keyword retrieval 18. On anything the user said outright, all three tie. The gap is entirely on details nobody flagged as important and on contradictions between two entries.
+
+**Shared against isolated** (ten two-agent tasks in real OpenCode, two rounds, 40 runs):
+
+| | isolated | shared |
 |---|---|---|
-| `SUBQ_API_KEY` | — | SubQ API key. Without it, the plugin only records and OpenCode compacts as usual. |
-| `SAVANT_MEMORY_MODE` | `memory` | `memory` = full plugin; `record` = log only (benchmark baseline); `off` |
-| `SAVANT_MEMORY_MODEL` | `subq-savant-latest` | Memory model |
-| `SAVANT_MEMORY_SWARM` | `true` | Brief subagents from the shared memory and add `memory_post` |
-| `SAVANT_MEMORY_DIR` | `.opencode/savant-memory` | Where logs (`<session>.jsonl`) and metrics (`<session>.events.jsonl`) go |
+| passed | 18 of 20 | 19 of 20 |
+| median time per run | 78 s | 49.5 s |
+| cost | $0.228 | $0.197 |
 
-## Files
+The difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. Shared runs did finish first in 15 of 20 pairs. That was not the thing being tested, so treat it as a lead. For now shared mode is opt-in.
 
-- `src/store.ts`: the append-only log and transcript rendering
-- `src/savant.ts`: the Savant client
-- `src/index.ts`: the OpenCode plugin (hooks: `context`, `compaction`; tool: `memory_recall`)
+## Development
+
+```sh
+bun install
+bun test            # 127 tests, no network
+bun run typecheck
+bun eval/run.ts --suite unflagged --sizes 1000000       # needs SUBQ_API_KEY
+bun eval/swarm/run.ts --arms isolated,shared            # needs SUBQ_API_KEY and opencode
+```
+
+## License
+
+MIT
