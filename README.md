@@ -94,7 +94,7 @@ Files in the log folder:
 
 - The guard and the announcements only see OpenCode's `edit`, `write` and `patch` tools. A file changed through the shell (`sed -i`, a generator, `git checkout`) is invisible to them.
 - Hand-overs over a very long history are slow: 142 s over 1M tokens in my test, against about 42 s for a normal compaction.
-- Shared mode has been tested with two and five subagents on tasks of one to thirteen minutes, nothing longer.
+- Shared mode has been tested with two, five and seven subagents on tasks of one to eleven minutes. No agent has yet needed more than 210K tokens of context.
 - SubQ allows 5.5M tokens a minute on my key, cached tokens included, and 10 requests in progress at a time. The plugin paces tokens per minute across all agents of a task (its count is an estimate from characters). It does not limit requests in progress, so keep a swarm to about eight agents.
 - On a task whose interfaces can be written down before the agents start, a written plan did as well as shared mode and cost less (see Results).
 
@@ -114,19 +114,30 @@ All numbers and methods are in [EXPERIMENTS.md](EXPERIMENTS.md), including what 
 
 On a harder five-agent task (one trading desk in five parts, checked to the cent), three runs per mode:
 
-| | fully correct | median time | cost |
-|---|---|---|---|
-| isolated | 2 of 3 | 453 s | $0.113 |
-| isolated, coordinator writes the interfaces first | 3 of 3 | 223 s | $0.041 |
-| briefing and notes only | 3 of 3 | 321 s | $0.094 |
-| shared, without tool results (the default) | 3 of 3 | 177 s | $0.054 |
-| shared, everything | 3 of 3 | 188 s | $0.068 |
+| | fully correct | median steps | tokens generated | median time | cost |
+|---|---|---|---|---|---|
+| isolated | 2 of 3 | 98 | 126K | 453 s | $0.113 |
+| isolated, coordinator writes the interfaces first | 3 of 3 | 44 | 22K | 223 s | $0.041 |
+| briefing and notes only | 3 of 3 | 87 | 106K | 321 s | $0.094 |
+| shared, without tool results (the default) | 3 of 3 | 60 | 46K | 177 s | $0.054 |
+| shared, everything | 3 of 3 | 41 | 32K | 188 s | $0.068 |
+
+Read the steps and tokens before the times: SubQ's generation speed differed by a factor of two from run to run (about 60 or about 130 tokens a second), in every mode, so seconds partly measure the API at that moment.
 
 Shared mode beats isolated agents clearly. It does not beat a plan written up front: those overlap, and the plan is cheaper.
 
-On a reading task (five agents over four versions of a documentation set, every finding quoted word for word and checked by script, four runs per mode): in two of four isolated runs a reader named its files in a way the others did not, which made all its findings unusable; that did not happen in four shared runs, and one example line in the brief also prevented it. Median time 438 s isolated, 262 s shared. Four runs is too few to call the difference established.
+On the largest task so far, seven agents read 139 SEC filings around NVIDIA (11.6M characters) and reported numbers, quoted findings and dated decisions, all scored by script against SEC data and the filings themselves:
 
-On the two-agent tasks the difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. What shared mode saves is the time they spend doing that. Where it should matter most is work that cannot be planned first, because what one agent needs is something another finds out halfway through. A longer test of that (seven agents over a year of SEC filings) is built but not yet run. For now shared mode is opt-in.
+| | score | numbers right | steps | tokens generated | cost | time |
+|---|---|---|---|---|---|---|
+| shared | 399 of 401 | 115 of 115 | 246 | 268K | $0.43 | 11 min |
+| isolated | 397 of 401 | 112 of 115 | 397 | 447K | $0.72 | 27 min |
+
+Same quality; with the shared log the team took 38% fewer steps and cost 40% less. One finished run each, and SubQ was 24% slower during the isolated one, so read the steps, not the minutes.
+
+On a reading task (five agents over four versions of a documentation set, every finding quoted word for word and checked by script, four runs per mode): in two of four isolated runs a reader named its files in a way the others did not, which made all its findings unusable; that did not happen in four shared runs, and one example line in the brief also prevented it. Isolated runs took 89 to 118 steps, shared runs 67 to 76. Four runs is too few to call the difference in output established.
+
+On the two-agent tasks the difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. What shared mode saves is the time they spend doing that. Where it should matter most is work that cannot be planned first, because what one agent needs is something another finds out halfway through. For now shared mode is opt-in.
 
 ## Development
 

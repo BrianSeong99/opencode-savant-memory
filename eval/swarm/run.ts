@@ -95,18 +95,31 @@ function usage(dir: string) {
     const sum = (key: string) => rows.reduce((total, row) => total + (row[key] ?? 0), 0)
     // The largest single request any agent made: how much it had to hold in view at once.
     let peak = 0
+    // Work done, and how fast SubQ was generating while it was done. The speed differs by a factor of two from run
+    // to run, so seconds alone do not compare two runs; steps and generated tokens do.
+    let steps = 0
+    let generated = 0
+    const speeds: number[] = []
     for (const message of db.query("select m.data as data from session_message m join session_v2 s on s.id = m.session_id where s.directory = ? and m.type = 'assistant'").all(dir) as any[]) {
       try {
-        const tokens = JSON.parse(message.data).tokens
+        const data = JSON.parse(message.data)
+        const tokens = data.tokens
         peak = Math.max(peak, (tokens?.input ?? 0) + (tokens?.cache?.read ?? 0))
+        const made = (tokens?.output ?? 0) + (tokens?.reasoning ?? 0)
+        steps += 1
+        generated += made
+        const seconds = ((data.time?.streamed ?? 0) - (data.time?.firstToken ?? 0)) / 1000
+        if (seconds > 2 && made > 200) speeds.push(made / seconds)
       } catch {}
     }
+    speeds.sort((x, y) => x - y)
+    const tokensPerSecond = speeds.length ? Math.round(speeds[Math.floor(speeds.length / 2)]!) : 0
     const fresh = sum("tokens_input")
     const cached = sum("tokens_cache_read")
     db.close()
-    return { sessions: rows.length, peakContext: peak, inputFresh: fresh, inputCached: cached, cachedShare: fresh + cached ? Number((cached / (fresh + cached)).toFixed(3)) : 0, output: sum("tokens_output") + sum("tokens_reasoning"), cost: Number(sum("cost").toFixed(5)) }
+    return { sessions: rows.length, peakContext: peak, steps, generated, tokensPerSecond, inputFresh: fresh, inputCached: cached, cachedShare: fresh + cached ? Number((cached / (fresh + cached)).toFixed(3)) : 0, output: sum("tokens_output") + sum("tokens_reasoning"), cost: Number(sum("cost").toFixed(5)) }
   } catch (error) {
-    return { sessions: 0, peakContext: 0, inputFresh: 0, inputCached: 0, cachedShare: 0, output: 0, cost: 0, error: String(error).slice(0, 120) }
+    return { sessions: 0, peakContext: 0, steps: 0, generated: 0, tokensPerSecond: 0, inputFresh: 0, inputCached: 0, cachedShare: 0, output: 0, cost: 0, error: String(error).slice(0, 120) }
   }
 }
 

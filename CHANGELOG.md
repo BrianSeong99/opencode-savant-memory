@@ -10,6 +10,10 @@
 - `probe/big-context-probe.ts`: time, caching and rate-limit behaviour of requests from 0.4M to 3.2M tokens.
 - `eval/research`: a seven-agent research desk over SEC filings with an automatic grader, and the downloader for it.
 
+- The test runner records steps taken, tokens generated and SubQ's generation speed for every run, because the speed
+  differs by a factor of two between runs and seconds alone do not compare them.
+- `viz/build_research.py`: side-by-side replay of two filings-desk runs, by steps taken.
+
 ### Changed
 - `feed` defaults to `actions` (everything except the other agents' tool results). In five-agent runs the full feed
   was no faster and cost more, and every token an agent is shown counts against the per-minute limit on each of its

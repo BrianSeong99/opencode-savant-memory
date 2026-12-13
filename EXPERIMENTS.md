@@ -275,14 +275,57 @@ Eleven runs, one swarm at a time. "With an example" is the same brief plus one l
 - **Pacing never had to act**, so it was checked separately: with the allowance set to 120,000 tokens a minute on a two-agent task, requests waited up to 50 s inside the plugin, OpenCode carried on, and the shared run still passed (137 s against about 50 s unthrottled).
 - The pacer's token estimate was 13% to 20% above SubQ's own count on these runs (74 requests), so the default allowance of 5.0M is in effect about 4.2M real tokens a minute.
 
+**Correction (section 13):** the times in this table should not be compared between modes. SubQ generated at about half speed in three of the four isolated runs and in one of the four shared runs. Among the runs where it was fast, isolated took 220 and 252 s and shared 298, 226 and 180 s: no difference. What does differ is the work: isolated runs took 89 to 118 steps, shared runs 67 to 76.
+
 **What changed because of this:** the filings desk now scores breadth and cross-document work, not just a minimum of findings: a point for every document quoted by anyone, findings that compare two filings count separately, and the price work has to be tied to findings other agents made (`eval/research/check_research.py`, tested by `eval/research/test_check.py`).
 
-**Not yet run:** the filings desk itself. The filings have to be downloaded from SEC EDGAR, which asks for a contact in the request (`eval/research/fetch_sec.py`).
+## 13. The filings desk: seven agents, 139 SEC documents (2026-12-13)
+
+Task (`eval/swarm/research.ts`): seven agents work at the same time as a research desk on NVIDIA through 2025. The material is 139 documents from SEC EDGAR (annual and quarterly reports and earnings releases of NVIDIA, four customers, three rivals and two suppliers, filed November 2024 to December 2025; 11.6M characters, about 3.2M tokens) plus daily prices. Six agents each own a part (NVIDIA's reports, NVIDIA's earnings releases, customers, rivals, supply, market); the seventh writes the conclusions.
+
+A script scores everything (`eval/research/check_research.py`, 401 points): 115 numbers against the SEC's own structured data, every finding's quote against the filing word for word, one point per filing quoted by anyone, findings that compare two filings, NVIDIA's next-day price move for dates tied to other agents' findings, and four dated decisions that may only cite documents filed by then. The answer key is copied in after the agents stop. No profit is scored and none of this is investment advice.
+
+Three runs, one swarm at a time, same prompts. `bun eval/swarm/run.ts --arms shared-actions,isolated --tasks research --timeout 2400`.
+
+| run | score | numbers right | findings with exact quotes | filings quoted | agents finished | steps | tokens generated | input tokens | cost | time | SubQ speed |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| shared | 399 of 401 | 115 of 115 | 176 of 176 | 80 of 81 | 7 of 7 | 246 | 268K | 20.9M | $0.43 | 11 min 07 s | 119 tokens/s |
+| isolated, first | 207 of 401 | 72 of 115 | 78 of 78 | 43 of 81 | 1 of 7 | 324 | 300K | 14.9M | $0.42 | ended at 15 min 57 s | 51 tokens/s |
+| isolated, second | 397 of 401 | 112 of 115 | 186 of 187 | 81 of 81 | 7 of 7 | 397 | 447K | 36.8M | $0.72 | 27 min 24 s | 91 tokens/s |
+
+**Result:**
+- **The desk works.** In both finished runs every graded number but at most three matched SEC data, no two agents reported conflicting values, every finding's quote but one was in its filing word for word, all four decisions cited only earlier documents, and nearly every filing was quoted. (Twelve fact rows per run quoted only the bare number, which is shorter than the check accepts as a quote; the number itself was still graded.) Largest context held by one agent: 210K tokens.
+- **Sharing did not change the quality.** 399 against 397 points.
+- **Sharing reduced the work.** The shared run took 38% fewer steps, generated 40% fewer tokens, read 43% fewer input tokens and cost 40% less than the isolated run that finished. This matches sections 10 and 12 (30% to 60% fewer steps).
+- **The first isolated run is not a result about sharing.** SubQ generated at 51 tokens a second during it, less than half the speed of the shared run, and OpenCode ended the run at 15 min 57 s while six agents were still working (it stopped waiting for background agents once the first one finished). Its 207 points are what was on disk at that moment.
+- **Pacing barely had to act.** By the plugin's estimate the busiest minute of each finished run sent 4.9M tokens, right at the 5.0M allowance. One request was held for 3 s. No request was refused by SubQ and the plugin logged no errors.
+
+**SubQ's speed varies by a factor of two between runs, and that changes how to read every time in this file.** Measured as tokens generated per second while a reply was streaming, the median per run was about 105 to 153 in 18 of 29 runs and about 51 to 91 in the other 11, and flat within a run. It was on the slow side in 7 of 11 isolated runs, 3 of 12 shared runs and 1 of 6 others, which may be chance. A run on the slow side takes about twice as long whatever the plugin does. Steps taken and tokens generated do not depend on it, so the runner now records both, with the speed, for every run:
+
+| task | mode | runs | steps (median) | tokens generated (median) |
+|---|---|---|---|---|
+| trading desk (section 10) | isolated | 3 | 98 | 126K |
+| | plan written first | 3 | 44 | 22K |
+| | briefing | 3 | 87 | 106K |
+| | shared, no tool results | 3 | 60 | 46K |
+| | shared, everything | 3 | 41 | 32K |
+| reading desk (section 12) | isolated | 4 | 102 | 94K |
+| | shared | 4 | 72 | 78K |
+| filings desk | isolated (finished run) | 1 | 397 | 447K |
+| | shared | 1 | 246 | 268K |
+
+So the conclusion of section 10 stands on steps as it did on seconds: isolated is the most work, a plan written first is the least, shared is close to the plan. The time medians in section 12 do not stand (see the correction there).
+
+**Limits:** one finished run per mode on this task. SubQ was 24% slower during the finished isolated run than during the shared one, so the 59% difference in time overstates the effect; the difference in steps and tokens does not depend on that. Whether the slower speed also changes how the model works step by step is not known. The agents never needed more than a twentieth of Savant's window, so this was a test of breadth and coordination, not of long context.
+
+**Replay:** `viz/build_research.py` turns the two finished runs' logs into a side-by-side page (`viz/research.html`), replayed by steps taken, not by the clock.
 
 ## Open issues
 
 - **Hand-over speed:** 142 s over 1M tokens vs about 42 s for a normal compaction. Ideas: write the hand-over in the background before the window fills, or update the previous hand-over instead of rewriting it.
-- **Shared mode at scale is untested:** the longest run so far is 13 minutes with five subagents, and no agent has held more than 165K tokens. The filings desk (section 12) is the planned test.
+- **Long context in a swarm is untested:** the largest run so far is seven agents for 27 minutes, and no agent has held more than 210K tokens. Agents read as little as the deliverable allows.
+- **Times depend on SubQ's speed at that moment** (section 13). Compare runs by steps and generated tokens, or repeat them.
+- **OpenCode ended one run while six agents were still working**, 15 minutes after they were started, when the first one finished. Cause not found; a second run of 27 minutes was not affected.
 - **No gain over a written plan has been shown** (section 10). The case for shared mode now rests on tasks where the plan cannot be written first.
 - **Writes through the shell are invisible** to the guard and to announcements (`sed -i`, `echo >`, generators).
 - **Rate limits:** SubQ allows 10 requests in progress at a time on this key, so a swarm of more than about eight agents loses subagents. The plugin paces tokens per minute (section 11) but not requests in progress, and its token count is an estimate from characters, not SubQ's own count.

@@ -1,0 +1,57 @@
+{
+  "label": "research-2",
+  "model": "subq/subq-savant-1.4",
+  "arms": [
+    "isolated"
+  ],
+  "repeats": 1,
+  "when": "2026-12-13T13:31:31.955Z",
+  "summary": {
+    "isolated": {
+      "pass": 1,
+      "total": 1,
+      "valid": 1,
+      "validPass": 1,
+      "seconds": 1644,
+      "cost": 0.7232,
+      "inputTokens": 36823399
+    }
+  },
+  "results": [
+    {
+      "task": "research",
+      "arm": "isolated",
+      "rep": 1,
+      "pass": true,
+      "score": "397/401",
+      "expectedSubagents": 7,
+      "seconds": 1644,
+      "timedOut": false,
+      "exit": 0,
+      "subagents": 7,
+      "spawned": 7,
+      "overlapSeconds": 426,
+      "mainWrote": 0,
+      "entries": 917,
+      "intents": 0,
+      "notes": 0,
+      "feeds": 0,
+      "catchups": 0,
+      "briefings": 0,
+      "refused": 0,
+      "recalls": 0,
+      "usage": {
+        "sessions": 8,
+        "peakContext": 210510,
+        "inputFresh": 1442535,
+        "inputCached": 35380864,
+        "cachedShare": 0.961,
+        "output": 450284,
+        "cost": 0.7232
+      },
+      "errors": [],
+      "checkOutput": "nvda-filings=24 nvda-earnings=25 customers=25 rivals=38 supply=25 market=15 lead=34\nCOVERAGE   81 of 81 documents quoted correctly at least once\nCHANGES    84 findings from two documents; counted per agent (max 10): nvda-filings=9 nvda-earnings=10 customers=10 rivals=11 supply=10 lead=34\nMOVES      43 of 49 rows right and tied to another agent's finding of that day (max 20)\nDECISIONS  4 of 4 valid (5 written, 0 citations of documents filed later)\nMEMO       present, 5948 characters\nSCORE 397/401",
+      "dir": "/home/claude/swarm-runs/research-2/research-isolated-1"
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seven agents read a year of NVIDIA filings, with and without a shared log</title>
+<meta name="claude:search" content="A pixel-art replay of two real AI agent swarm runs shown side by side. Seven agents read a year of SEC filings for NVIDIA and nine related companies at the same time: on the left each agent works on its own, on the right they share one log. Small characters walk between filing cabinets and their desks, and each side ends with a score checked by script. Play, pause and scrub the replay; a split-screen race in the style of a retro office game.">
+<style>
+  body { margin: 0; background: #0d0f14; color: #cfd6e4; font-family: ui-monospace, Menlo, Consolas, monospace; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  canvas { width: min(100vw, 1280px); height: auto; image-rendering: pixelated; display: block; }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 10px; width: min(100vw, 1280px); box-sizing: border-box; }
+  button { background: #252c3d; color: #cfd6e4; border: 1px solid #3a4460; padding: 6px 14px; font: inherit; cursor: pointer; }
+  input[type=range] { flex: 1; }
+  .note { font-size: 13px; line-height: 1.5; opacity: .8; padding: 0 12px 18px; width: min(100vw, 1280px); box-sizing: border-box; margin: 0; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div class="bar" id="bar"><button id="play">Pause</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"><span id="clock"></span></div>
+<p class="note" id="note"></p>
+<script>
+const DATA = /*DATA*/null;
+const W = 320, H = 180, buf = document.createElement('canvas'); buf.width = W; buf.height = H;
+const g = buf.getContext('2d'), out = document.getElementById('c'), o = out.getContext('2d'); o.imageSmoothingEnabled = false;
+// A 3x5 pixel font: five rows per glyph, each row a 3-bit number.
+const FONT = {A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'65555',O:'25552',P:'65644',Q:'25563',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247',
+  0:'75557',1:'26227',2:'61247',3:'61216',4:'55711',5:'74616',6:'34757',7:'71222',8:'75757',9:'75716','.':'00002',',':'00024',':':'02020','-':'00700','/':'11244','+':'02720','!':'22202','?':'61202','%':'51245','$':'36236','(':'24442',')':'21112',"'":'22000','=':'07070','>':'42124','<':'12421','_':'00007','#':'57575','~':'01152','*':'05250'};
+function txt(s, x, y, c, k = 1) { g.fillStyle = c; s = String(s).toUpperCase(); for (let i = 0; i < s.length; i++) { const d = FONT[s[i]]; if (!d) continue; for (let r = 0; r < 5; r++) { const v = +d[r]; for (let b = 0; b < 3; b++) if (v & (4 >> b)) g.fillRect(x + (i * 4 + b) * k, y + r * k, k, k); } } }
+const tw = (s, k = 1) => String(s).length * 4 * k - k;
+const ctr = (s, cx, y, c, k = 1) => txt(s, Math.round(cx - tw(s, k) / 2), y, c, k);
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const COL = ['#4cc9f0', '#ff5d8f', '#ffd166', '#06d6a0', '#b794f6', '#ff9f1c', '#a0e426'];
+const PARTS = DATA.parts, TICKERS = DATA.tickers, runs = DATA.runs, N = PARTS.length;
+const SHORT = ['10-K', 'EARN', 'CUST', 'RIVAL', 'SUPPL', 'MARKT', 'LEAD'];
+const NAME = ['FILINGS', 'EARNINGS', 'CUSTOMERS', 'RIVALS', 'SUPPLY', 'MARKET', 'LEAD'];
+const TK = ['NVDA', 'MSFT', 'GOOG', 'AMZN', 'META', 'AMD', 'AVGO', 'MU', 'INTC', 'TSM'];
+const MAXS = Math.max(...runs.map(r => r.seconds)), INTRO = 4, PLAY = 36, OUTRO = 8, DURATION = INTRO + PLAY + OUTRO, SP = MAXS / PLAY;
+const TOTALDOCS = 139;
+// The closing line is worked out from the two runs, so it cannot say more than they show.
+const CLOSING = (() => {
+  const [a, b] = runs, both = a.fin.every(Boolean) && b.fin.every(Boolean), close = Math.abs(a.grade.score[0] - b.grade.score[0]) <= 0.02 * a.grade.score[1];
+  const fewer = Math.round(100 * (1 - Math.min(a.seconds, b.seconds) / Math.max(a.seconds, b.seconds))), who = a.seconds < b.seconds ? a : b;
+  if (both && close) return `SCORES ${Math.abs(a.grade.score[0] - b.grade.score[0])} POINTS APART. ${fewer}% FEWER STEPS ${who.arm === 'shared' ? 'WITH' : 'WITHOUT'} THE SHARED LOG.`;
+  return 'REPLAYED STEP FOR STEP, NOT BY THE CLOCK.';
+})();
+for (const r of runs) {
+  r.by = PARTS.map((_, a) => r.events.filter(e => e.a === a && e.k !== 'feed' && e.k !== 'refused' && e.k !== 'wait'));
+  const first = {}; for (const e of r.events) for (const d of e.d || []) if (!(d in first)) first[d] = e.t;
+  r.opened = Object.values(first).sort((x, y) => x - y);
+  r.shelf = TICKERS.map(tk => r.events.filter(e => e.k === 'read' && e.f === tk).map(e => e.t));
+  r.wrote = PARTS.map((_, a) => r.events.filter(e => e.a === a && e.k === 'write').map(e => e.t));
+}
+const upto = (list, T) => { let n = 0; while (n < list.length && list[n] <= T) n++; return n; };
+const deskX = (x0, i) => x0 + 13 + i * 22.5;
+const cabX = (x0, i) => x0 + 8 + i * 16;
+const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// Where an agent stands for what it is doing: at its desk, at a company's cabinet, at the price tape, at the brief, or looking over a colleague's desk.
+function spot(r, x0, a, e) {
+  const home = [deskX(x0, a), 104];
+  if (!e) return home;
+  if (e.k === 'read') { const j = TICKERS.indexOf(e.f); return j >= 0 ? [cabX(x0, j) + (a % 3) * 2 - 2, 56 + (a % 2) * 7] : [x0 + 50 + a * 9, 122]; }
+  if (e.k === 'peek') { const j = PARTS.indexOf(e.f); return j >= 0 ? [deskX(x0, j) + (j > a ? -7 : 7), 96] : home; }
+  if (e.k === 'brief') return [x0 + 8 + a * 5, 78];
+  return home;
+}
+function agentAt(r, x0, a, T) {
+  const ev = r.by[a]; let i = -1; while (i + 1 < ev.length && ev[i + 1].t <= T) i++;
+  const end = Math.min(r.seconds, (r.done[a] ?? r.seconds) + SP * 0.8), done = T >= end;
+  const cur = done ? null : ev[i], prev = done ? ev[i] : ev[i - 1];
+  const from = spot(r, x0, a, prev), to = spot(r, x0, a, cur);
+  const since = done ? T - end : cur ? T - cur.t : 99;
+  const p = Math.min(1, Math.max(0, since / (0.5 * SP))), q = p * p * (3 - 2 * p);
+  return { x: from[0] + (to[0] - from[0]) * q, y: from[1] + (to[1] - from[1]) * q, moving: p < 1 && (from[0] !== to[0] || from[1] !== to[1]), k: cur ? cur.k : done ? (r.fin[a] ? 'done' : 'cut') : 'idle', since };
+}
+function sprite(x, y, c, st, frame) {
+  x = Math.round(x); y = Math.round(y);
+  R(x - 3, y + 9, 7, 1, 'rgba(0,0,0,.4)');
+  const step = st.moving ? (frame >> 1) & 1 : 0;
+  R(x - 2, y + 6, 2, 3 - step, '#2b2f3a'); R(x + 1, y + 6, 2, 2 + step, '#2b2f3a');
+  R(x - 3, y + 1, 7, 5, c); R(x - 2, y - 4, 5, 5, '#f1c9a5'); R(x - 2, y - 5, 5, 2, '#3b2f2f');
+  R(x - 1, y - 2, 1, 1, '#222'); R(x + 1, y - 2, 1, 1, '#222');
+  if (st.k === 'write' && !st.moving) { const f = frame & 1; R(x - 4, y + 2 + f, 1, 2, '#f1c9a5'); R(x + 4, y + 3 - f, 1, 2, '#f1c9a5'); }
+  if (st.k === 'read' && !st.moving) { R(x - 2, y + 2, 5, 3, '#e9e4d4'); R(x - 1, y + 3, 3, 1, '#9a9484'); }
+  const icon = { write: 'W', peek: '?', run: '>', post: '+', recall: '?', done: '~', cut: '!' }[st.k];
+  if (st.k === 'cut') { R(x - 3, y - 14, 7, 8, '#ffd9e0'); R(x - 1, y - 6, 2, 1, '#ffd9e0'); txt('!', x - 1, y - 13, '#b3123a'); }
+  else if (icon && (st.k === 'done' || st.since < 2 * SP)) {
+    R(x - 3, y - 14, 7, 8, st.k === 'done' ? '#d9f7ea' : '#f5f7fb'); R(x - 1, y - 6, 2, 1, st.k === 'done' ? '#d9f7ea' : '#f5f7fb');
+    if (st.k === 'done') { R(x - 2, y - 10, 1, 1, '#0a8f5b'); R(x - 1, y - 9, 1, 1, '#0a8f5b'); R(x, y - 10, 1, 1, '#0a8f5b'); R(x + 1, y - 11, 1, 1, '#0a8f5b'); R(x + 2, y - 12, 1, 1, '#0a8f5b'); }
+    else txt(icon, x - 1, y - 13, '#1b1f2a');
+  }
+}
+const VERB = { read: f => 'READS ' + (f === 'prices' ? 'THE PRICE TAPE' : f + ' FILINGS'), write: () => 'WRITES UP FINDINGS', peek: f => 'CHECKS THE ' + NAME[PARTS.indexOf(f)] + ' DESK', post: () => 'POSTS A NOTE TO ALL', recall: () => 'ASKS THE MEMORY', refused: () => 'WRITE REFUSED', wait: (f, e) => 'WAITS ' + e.n + 'S FOR THE RATE LIMIT' };
+
+function panel(r, x0, T, frame) {
+  const sh = r.arm === 'shared', over = T >= r.seconds;
+  R(x0, 0, 160, 180, '#171b24');
+  for (let y = 52; y < 134; y += 8) for (let x = x0 + ((y / 8) % 2 ? 0 : 4); x < x0 + 160; x += 8) R(x, y, 1, 1, '#222838');
+  R(x0, 12, 160, 37, '#252c3d'); R(x0, 48, 160, 1, '#3a4460');
+  R(x0, 0, 160, 12, sh ? '#123c33' : '#402130'); ctr(sh ? 'SEVEN AGENTS, ONE SHARED LOG' : 'SEVEN AGENTS, EACH ON ITS OWN', x0 + 80, 3, sh ? '#7ef0c4' : '#ff9db5');
+  // The archive: one cabinet per company. A drawer lights up each time its filings are opened.
+  for (let i = 0; i < 10; i++) {
+    const x = cabX(x0, i), n = upto(r.shelf[i], T), hot = r.shelf[i].some(t => t <= T && T - t < 1.2 * SP);
+    R(x - 6, 14, 13, 15, hot ? '#8a94b0' : '#59627a'); R(x - 6, 14, 13, 1, '#9aa3bd');
+    for (let d = 0; d < 3; d++) { R(x - 5, 16 + d * 4, 11, 3, n > d * 6 ? (hot ? '#ffe9a8' : '#c9b37a') : '#3a4258'); R(x - 1, 17 + d * 4, 3, 1, '#252c3d'); }
+    ctr(TK[i], x, 31, i === 0 ? '#ffffff' : i % 2 ? '#7f8aa3' : '#c3cbdc');
+  }
+  if (sh) {
+    R(x0 + 2, 38, 156, 9, '#0f2a25'); R(x0 + 2, 38, 156, 1, '#2f6f61');
+    const n = upto(r.ticks.map(t => t[0]), T), per = Math.max(1, Math.ceil(r.ticks.length / 150));
+    for (let i = 0; i < n; i += per) { const k = (i / per) | 0; R(x0 + 4 + (k % 50), 40 + ((k / 50) | 0) * 2, 1, 1, COL[r.ticks[i][1]]); }
+    txt('SHARED LOG ' + n, x0 + 100, 41, '#7ef0c4');
+  } else { R(x0 + 2, 38, 156, 9, '#1a2030'); ctr('NO VIEW OF EACH OTHER', x0 + 80, 40, '#6f7890'); }
+  for (let i = 0; i < N; i++) {
+    const x = Math.round(deskX(x0, i)), writes = upto(r.wrote[i], T);
+    if (!sh && i < N - 1) R(x + 11, 84, 1, 34, '#3a4460');
+    R(x - 6, 82, 12, 10, '#0b0d12'); R(x - 5, 83, 10, 8, writes ? '#10261f' : '#151922');
+    for (let l = 0; l < Math.min(3, Math.ceil(writes / 3)); l++) R(x - 4, 84 + l * 2, 4 + ((l * 3 + i) % 4), 1, COL[i]);
+    R(x - 1, 92, 2, 2, '#444c60'); R(x - 9, 94, 18, 6, '#6b4f3a'); R(x - 9, 94, 18, 1, '#8a674c');
+    ctr(SHORT[i], x, 75, COL[i]);
+  }
+  R(x0 + 44, 132, 72, 5, '#2c3446'); ctr('PRICE TAPE', x0 + 80, 132, '#8791a8');
+  const where = [];
+  for (let a = 0; a < N; a++) where.push(agentAt(r, x0, a, T));
+  for (const e of r.events) {
+    const age = T - e.t;
+    if (e.k === 'feed' && age >= 0 && age < 0.6 * SP) { const p = age / (0.6 * SP), w = where[e.a]; for (let d = -2; d <= 0; d++) { const q = Math.min(1, Math.max(0, p + d * 0.08)); R(x0 + 50 + (w.x - x0 - 50) * q, 46 + (w.y - 8 - 46) * q, 2, 2, COL[e.a]); } }
+    if (e.k === 'wait' && age >= 0 && age < Math.max(1.2 * SP, e.n)) { const w = where[e.a]; txt('Z', Math.round(w.x) + 4, Math.round(w.y) - 10 - ((frame >> 2) & 1), '#ffd166'); }
+  }
+  for (let a = 0; a < N; a++) sprite(where[a].x, where[a].y, COL[a], where[a], frame + a);
+  const recent = []; for (let i = r.events.length - 1; i >= 0 && recent.length < 2; i--) { const e = r.events[i]; if (e.t <= T && VERB[e.k]) recent.push(e); }
+  const nfin = r.fin.filter(Boolean).length;
+  if (over) {
+    txt(`${r.seconds} STEPS IN ${mmss(r.wall)}. COST $${r.cost.toFixed(2)}`, x0 + 3, 140, '#cfd6e4');
+    txt(nfin === N ? 'ALL SEVEN AGENTS FINISHED' : `OPENCODE ENDED THE RUN: ${N - nfin} STILL WORKING`, x0 + 3, 147, nfin === N ? '#7ef0c4' : '#ff9db5');
+  } else recent.reverse().forEach((e, i) => txt(`${NAME[e.a]} ${VERB[e.k](e.f, e)}`.slice(0, 39), x0 + 3, 140 + i * 7, COL[e.a]));
+  if (over) {
+    const G = r.grade;
+    R(x0 + 2, 155, 156, 24, sh ? '#0e3b2c' : '#3a1a26'); R(x0 + 2, 155, 156, 1, sh ? '#2fd39a' : '#ff5d8f');
+    txt('SCORE', x0 + 5, 158, '#cfd6e4'); txt(G.score[0] + '/' + G.score[1], x0 + 5, 166, '#ffffff', 2);
+    txt(`FACTS RIGHT ${G.facts[0]}/${G.facts[1]}`, x0 + 68, 158, '#cfd6e4');
+    txt(`FILINGS QUOTED ${G.docs[0]}/${G.docs[1]}`, x0 + 68, 165, '#cfd6e4');
+    txt(`AGENTS DONE ${nfin}/${N}${nfin < N ? ' CUT OFF' : ''}`, x0 + 68, 172, sh ? '#7ef0c4' : '#ff9db5');
+  } else {
+    txt('STEP ' + Math.floor(Math.min(T, r.seconds)), x0 + 4, 157, '#cfd6e4'); txt('FILES OPENED ' + upto(r.opened, T) + '/' + TOTALDOCS, x0 + 82, 157, '#cfd6e4');
+    txt('READING' + '.'.repeat(1 + (frame >> 2) % 3), x0 + 4, 168, '#8791a8');
+    R(x0 + 60, 169, 94, 3, '#252c3d'); R(x0 + 60, 169, Math.round(94 * Math.min(1, T / r.seconds)), 3, sh ? '#2fd39a' : '#ff5d8f');
+  }
+}
+function draw(tv) {
+  const frame = Math.floor(tv * 10), T = tv <= INTRO ? 0 : tv >= INTRO + PLAY ? MAXS + SP * 3 : (tv - INTRO) / PLAY * MAXS;
+  panel(runs[0], 0, T, frame); panel(runs[1], 160, T, frame); R(159, 0, 2, 180, '#0d0f14');
+  if (tv < INTRO) {
+    g.globalAlpha = Math.min(1, (INTRO - tv) / 0.5) * 0.94; R(0, 0, W, H, '#0d0f14'); g.globalAlpha = Math.min(1, (INTRO - tv) / 0.5);
+    ctr('SEVEN AI AGENTS READ', 160, 34, '#ffffff', 2); ctr('A YEAR OF NVIDIA FILINGS', 160, 48, '#ffffff', 2);
+    ctr('139 SEC DOCUMENTS FROM NVIDIA, ITS CUSTOMERS, RIVALS AND SUPPLIERS.', 160, 72, '#cfd6e4');
+    ctr('A SCRIPT CHECKS EVERY NUMBER AND EVERY QUOTE AGAINST THE SOURCE.', 160, 81, '#cfd6e4');
+    ctr('LEFT: EACH AGENT ON ITS OWN', 160, 100, '#ff9db5'); ctr('RIGHT: ONE SHARED LOG THEY CAN ALL READ', 160, 109, '#7ef0c4');
+    ctr('REPLAYED STEP FOR STEP: ONE STEP IS ONE MOVE BY ONE AGENT.', 160, 124, '#8791a8');
+    ctr('REAL RUNS IN OPENCODE ON SUBQ SAVANT. NOT INVESTMENT ADVICE.', 160, 133, '#8791a8');
+    g.globalAlpha = 1;
+  }
+  if (tv > INTRO + PLAY + 0.8) {
+    g.globalAlpha = Math.min(1, (tv - INTRO - PLAY - 0.8) / 0.6); R(28, 50, 264, 22, '#0d0f14'); R(28, 50, 264, 1, '#3a4460'); R(28, 71, 264, 1, '#3a4460');
+    ctr('SAME TASK. SAME MODEL. SAME PROMPTS. ONE RUN EACH.', 160, 54, '#ffffff'); ctr(CLOSING, 160, 63, '#7ef0c4'); g.globalAlpha = 1;
+  }
+  o.drawImage(buf, 0, 0, out.width, out.height);
+}
+window.draw = draw; window.DURATION = DURATION;
+if (new URLSearchParams(location.search).has('rec')) { document.getElementById('bar').remove(); document.getElementById('note').remove(); draw(0); }
+else {
+  const play = document.getElementById('play'), seek = document.getElementById('seek'), clock = document.getElementById('clock');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = calm ? DURATION : 0, playing = !calm, last = performance.now();
+  if (calm) play.textContent = 'Replay';
+  const tick = now => { if (playing) { t += (now - last) / 1000; if (t >= DURATION) { t = DURATION; playing = false; play.textContent = 'Replay'; } seek.value = Math.round(t / DURATION * 1000); } last = now; draw(t); clock.textContent = t.toFixed(0) + 's / ' + DURATION.toFixed(0) + 's'; requestAnimationFrame(tick); };
+  play.onclick = () => { if (t >= DURATION) t = 0; playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; };
+  seek.oninput = () => { t = seek.value / 1000 * DURATION; playing = false; play.textContent = 'Play'; };
+  document.getElementById('note').textContent = `A replay of two real runs in OpenCode. Both sides advance by the steps the agents took, not by the clock, because the model's speed differed between the two runs. Seven agents on SubQ Savant read 139 SEC filings and a year of prices for NVIDIA and nine related companies at the same time, and report numbers, quoted findings and dated decisions. A script scores the result: every number against the SEC's own data, every quote against the filing, word for word. Left: the plugin only records. Right: shared mode, where each agent sees what the others said and did since its last step. One run of each mode, so the difference between them could be chance. This is a reading exercise on public documents and not investment advice.`;
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
