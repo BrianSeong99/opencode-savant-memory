@@ -8,6 +8,8 @@ export interface SavantOptions {
   retries?: number
   /** Base wait between attempts when the server gives no Retry-After. Default 15s, growing each attempt. */
   retryDelayMs?: number
+  /** Extra request fields, for example `{ reasoning_effort: "low" }`. */
+  extra?: Record<string, unknown>
 }
 
 export interface SavantAnswer {
@@ -34,6 +36,10 @@ Rules:
 export async function chat(opts: SavantOptions, messages: { role: string; content: string }[]): Promise<SavantAnswer> {
   const started = Date.now()
   const retries = opts.retries ?? 5
+  // Savant's reasoning counts against max_tokens. A hard question can spend the whole allowance thinking and return
+  // an empty answer, so an empty "length" finish is retried once with four times the room.
+  let maxTokens = opts.maxOutputTokens
+  let grown = false
   for (let attempt = 0; ; attempt++) {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs)
@@ -42,7 +48,7 @@ export async function chat(opts: SavantOptions, messages: { role: string; conten
         method: "POST",
         signal: controller.signal,
         headers: { "content-type": "application/json", authorization: `Bearer ${opts.apiKey}` },
-        body: JSON.stringify({ model: opts.model, max_tokens: opts.maxOutputTokens, messages }),
+        body: JSON.stringify({ model: opts.model, max_tokens: maxTokens, messages, ...opts.extra }),
       })
       if (res.status === 429 && attempt < retries) {
         const after = Number(res.headers.get("retry-after"))
@@ -53,10 +59,15 @@ export async function chat(opts: SavantOptions, messages: { role: string; conten
       }
       const body: any = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(`Savant ${res.status}: ${JSON.stringify(body).slice(0, 500)}`)
-      const text: string = body?.choices?.[0]?.message?.content ?? ""
+      const text: string = (body?.choices?.[0]?.message?.content ?? "").trim()
+      if (!text && body?.choices?.[0]?.finish_reason === "length" && !grown) {
+        grown = true
+        maxTokens = Math.min(maxTokens * 4, 64_000)
+        continue
+      }
       const u = body?.usage ?? {}
       return {
-        text: text.trim(),
+        text,
         usage: {
           prompt_tokens: u.prompt_tokens,
           completion_tokens: u.completion_tokens,

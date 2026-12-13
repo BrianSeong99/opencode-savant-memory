@@ -6,7 +6,7 @@ import { setup } from "../src/index"
 import { MARKER } from "../src/store"
 
 // ---- a mock Savant (OpenAI-compatible) server ----
-type Behaviour = { status?: number; statuses?: number[]; delayMs?: number; text?: (body: any) => string }
+type Behaviour = { status?: number; statuses?: number[]; emptyFirst?: number; delayMs?: number; text?: (body: any) => string }
 let behaviour: Behaviour = {}
 const requests: any[] = []
 const server = Bun.serve({
@@ -17,6 +17,8 @@ const server = Bun.serve({
     if (behaviour.delayMs) await Bun.sleep(behaviour.delayMs)
     const status = behaviour.statuses?.shift() ?? behaviour.status ?? 200
     if (status !== 200) return new Response("boom", { status })
+    if (behaviour.emptyFirst && behaviour.emptyFirst-- > 0)
+      return Response.json({ choices: [{ message: { content: "" }, finish_reason: "length" }], usage: {} })
     const text = behaviour.text ? behaviour.text(body) : `ANSWER(${body.messages.at(-1).content.slice(0, 40)})`
     return Response.json({
       choices: [{ message: { content: text } }],
@@ -249,6 +251,26 @@ describe("rate limits", () => {
     await o.hooks.compaction(e)
     expect(e.result).toBeUndefined()
     expect(requests).toHaveLength(3)
+  })
+})
+
+describe("empty answers", () => {
+  test("an answer cut off before any text (all tokens spent reasoning) is retried with more room", async () => {
+    const o = fakeOpenCode({ maxOutputTokens: 1000 })
+    await setup(o.ctx)
+    behaviour = { emptyFirst: 1, text: () => "the real answer" }
+    const r = await o.tools.memory_recall.execute({ question: "hard one" }, { sessionID: "root", agent: "build" })
+    expect(r.content).toBe("the real answer")
+    expect(requests.map((x) => x.max_tokens)).toEqual([1000, 4000])
+  })
+
+  test("still empty after the retry: recall says so instead of returning nothing", async () => {
+    const o = fakeOpenCode()
+    await setup(o.ctx)
+    behaviour = { emptyFirst: 2 }
+    const r = await o.tools.memory_recall.execute({ question: "hard one" }, { sessionID: "root", agent: "build" })
+    expect(r.content).toBe("Not in memory.")
+    expect(requests).toHaveLength(2)
   })
 })
 

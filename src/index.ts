@@ -44,7 +44,7 @@ export async function setup(ctx: any) {
       apiKey: process.env.SUBQ_API_KEY ?? opts.apiKey ?? "",
       baseURL: process.env.SUBQ_BASE_URL ?? opts.baseURL ?? "https://api.subq.ai/v1",
       model: process.env.SAVANT_MEMORY_MODEL ?? opts.model ?? "subq-savant-latest",
-      maxOutputTokens: opts.maxOutputTokens ?? 8_000,
+      maxOutputTokens: opts.maxOutputTokens ?? 16_000,
       timeoutMs: opts.timeoutMs ?? 300_000,
       retries: opts.retries,
       retryDelayMs: opts.retryDelayMs,
@@ -124,7 +124,7 @@ export async function setup(ctx: any) {
       if (!savant.apiKey) return // no key: fall back to OpenCode's own compaction
       const history = store.transcript(maxChars)
       try {
-        const answer = await askSavant(savant, history.text, HANDOVER_QUESTION(String(event.agent)))
+        const answer = await askSavant({ ...savant, maxOutputTokens: Math.max(savant.maxOutputTokens, 32_000) }, history.text, HANDOVER_QUESTION(String(event.agent)))
         if (!answer.text) return
         event.result = {
           summary: `${MARKER}\nHand-over written by Savant from the complete task history (${history.total} entries).\n\n${answer.text}`,

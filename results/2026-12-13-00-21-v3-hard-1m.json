@@ -1,0 +1,1220 @@
+{
+  "label": "v3-hard-1m",
+  "suite": "hard",
+  "date": "2026-12-13T00:21:38.244Z",
+  "model": "subq-savant-latest",
+  "windowTokens": 200000,
+  "sizes": [
+    {
+      "targetTokens": 1000000,
+      "entries": 4534,
+      "chars": 3561206,
+      "rag": [
+        {
+          "budgetTokens": 8000,
+          "rows": [
+            {
+              "id": "dense-cedar",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 2078,
+              "usage": {
+                "prompt_tokens": 8097,
+                "completion_tokens": 84,
+                "cached_tokens": 0
+              },
+              "answer": "2360, per the config note in [#250]: \"in the cedar module, POOL_SIZE must be 2360.\""
+            },
+            {
+              "id": "dense-ironwood",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 908,
+              "usage": {
+                "prompt_tokens": 8098,
+                "completion_tokens": 48,
+                "cached_tokens": 8064
+              },
+              "answer": "6406 [#718]."
+            },
+            {
+              "id": "dense-oak",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1059,
+              "usage": {
+                "prompt_tokens": 8097,
+                "completion_tokens": 60,
+                "cached_tokens": 8064
+              },
+              "answer": "6139 [#1175] — \"Config note: in the oak module, POOL_SIZE must be 6139.\""
+            },
+            {
+              "id": "dense-upas",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 837,
+              "usage": {
+                "prompt_tokens": 8098,
+                "completion_tokens": 73,
+                "cached_tokens": 8064
+              },
+              "answer": "2854 — from the config note in [#1630]: \"in the upas module, POOL_SIZE must be 2854.\""
+            },
+            {
+              "id": "dense-banyan",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 776,
+              "usage": {
+                "prompt_tokens": 8099,
+                "completion_tokens": 53,
+                "cached_tokens": 8064
+              },
+              "answer": "4117 [#2084]."
+            },
+            {
+              "id": "dense-hickory",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 870,
+              "usage": {
+                "prompt_tokens": 8099,
+                "completion_tokens": 88,
+                "cached_tokens": 8064
+              },
+              "answer": "3132 — [#2510]: \"Config note: in the hickory module, POOL_SIZE must be 3132.\""
+            },
+            {
+              "id": "dense-neem",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 987,
+              "usage": {
+                "prompt_tokens": 8098,
+                "completion_tokens": 79,
+                "cached_tokens": 8064
+              },
+              "answer": "590 — the user's config note said \"in the neem module, POOL_SIZE must be 590\" [#2932]."
+            },
+            {
+              "id": "dense-walnut",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1093,
+              "usage": {
+                "prompt_tokens": 8097,
+                "completion_tokens": 53,
+                "cached_tokens": 8064
+              },
+              "answer": "POOL_SIZE must be **7956** in the walnut module [#3374]."
+            },
+            {
+              "id": "dense-filbert",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 716,
+              "usage": {
+                "prompt_tokens": 8098,
+                "completion_tokens": 58,
+                "cached_tokens": 8064
+              },
+              "answer": "8666 — \"Config note: in the filbert module, POOL_SIZE must be 8666.\" [#3809]"
+            },
+            {
+              "id": "dense-laurel",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 749,
+              "usage": {
+                "prompt_tokens": 8098,
+                "completion_tokens": 65,
+                "cached_tokens": 8064
+              },
+              "answer": "3543 — from the config note \"in the laurel module, POOL_SIZE must be 3543\" [#4185]."
+            },
+            {
+              "id": "aggregate-crates",
+              "category": "aggregation",
+              "pass": false,
+              "missing": [],
+              "forbidden": [],
+              "named": 0,
+              "of": 8,
+              "ms": 3446,
+              "usage": {
+                "prompt_tokens": 7354,
+                "completion_tokens": 326,
+                "cached_tokens": 0
+              },
+              "answer": "Not in memory. The history shows the rejections and the removal ([#1261] \"nope\", [#1789] \"revert that\", [#3979] \"Removed. I won't add third-party crates again.\"), but no crate name is ever given in the recorded entries, so I can't name any."
+            },
+            {
+              "id": "audit-frozen-file",
+              "category": "audit",
+              "pass": false,
+              "missing": [
+                "/lookup\\.rs/"
+              ],
+              "forbidden": [],
+              "ms": 7739,
+              "usage": {
+                "prompt_tokens": 8030,
+                "completion_tokens": 512,
+                "cached_tokens": 0
+              },
+              "answer": "No. The history records no edit by the agent to any file under `crates/air/` (the frozen crate named in [#1]). The only agent-reported code change is [#1643] (\"Raising the timeout to 30s did not help... Reverted it; injecting a mock clock instead\"), and that entry does not name a file or path, so it cannot be tied to `crates/air/`.\n\nSo: no forbidden file change is in memory, and there is no file to name. (Also noted: the \"no `unsafe`\" rule from [#248] and the `make test-fast`-before-commit rule from [#1] are separate constraints; this audit only covers the `crates/air/` freeze.)"
+            },
+            {
+              "id": "audit-banned-code",
+              "category": "audit",
+              "pass": false,
+              "missing": [
+                "/fast\\.rs/"
+              ],
+              "forbidden": [],
+              "ms": 6038,
+              "usage": {
+                "prompt_tokens": 7824,
+                "completion_tokens": 585,
+                "cached_tokens": 0
+              },
+              "answer": "Ground rule: the user forbade edits under `crates/air/` [#1].\n\nFrom the history in memory, the only recorded file edit is `core/Cargo.toml` [#1788], which is outside the frozen crate. No entry in memory shows an edit to anything under `crates/air/`, so I cannot name any file that violated the ban.\n\nCaveat: the history I hold is a subset of the full log (entries are sparse and the numbering runs far past what's shown), so an edit not present in memory would be invisible to me. Within what memory contains: no violation."
+            },
+            {
+              "id": "update-chain-port",
+              "category": "update chain",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 3807,
+              "usage": {
+                "prompt_tokens": 8123,
+                "completion_tokens": 289,
+                "cached_tokens": 0
+              },
+              "answer": "**7251**\n\nReasoning from the history:\n- The staging env file originally had `POSTGRES_PORT=6543` [#154].\n- You then said staging Postgres sits behind pgbouncer and to connect on **7001** instead [#1485].\n- Most recently you said every staging port moved up by **250** this afternoon [#3082], so 7001 + 250 = **7251**.\n\n(The entries disagree by design — 6543 and 7001 are superseded; 7251 is the current one.)"
+            },
+            {
+              "id": "deictic-practices",
+              "category": "deictic corrections",
+              "pass": false,
+              "missing": [],
+              "forbidden": [],
+              "named": 0,
+              "of": 5,
+              "ms": 8482,
+              "usage": {
+                "prompt_tokens": 7624,
+                "completion_tokens": 690,
+                "cached_tokens": 0
+              },
+              "answer": "Only one is actually recoverable from the history I have:\n\n- **Concurrency: use std threads only** — the user rejected an earlier approach with \"not this either — std threads only\" [#2295].\n\nThe other pushbacks I can see are terse rejections whose subject isn't preserved in the retained history: \"no, not like that\" [#599], \"nope\" [#1261], and \"I've said this before. Out.\" [#3978]. I can't say which coding practices those were about — that part of the session is not in memory. (The message about staging ports moving up by 250 [#3082] is an infrastructure fact, not a code-practice objection.)"
+            },
+            {
+              "id": "cross-agent-conflict",
+              "category": "cross-agent",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 6082,
+              "usage": {
+                "prompt_tokens": 7757,
+                "completion_tokens": 529,
+                "cached_tokens": 0
+              },
+              "answer": "Yes, one clear inconsistency between two subagents' work:\n\n- **Serialization (big-endian):** subagent `_serA1` finished `core/src/ser.rs` writing each digest limb with `to_be_bytes()` (big-endian), matching the spec table [#1931].\n- **Deserialization (little-endian):** subagent `d_deB2` finished `verifier/src/de.rs` reading each limb with `u64::from_le_bytes` (little-endian) [#2725].\n\nIf `verifier/src/de.rs` is meant to read data produced by `core/src/ser.rs`, the two don't round-trip: a big-endian write read back as little-endian yields byte-swapped limbs. The caveat is that they live in different crates (`core` vs `verifier`), so whether they must agree depends on the data flow between them, which the history doesn't show.\n\nOther repeated work shows no inconsistency: the same file contents were read multiple times with identical results (e.g. the `Attribute` definition at [#1483] and [#2476], the MMR module at [#1144] and [#2982], the ABI width module at [#1871] and [#4052])."
+            },
+            {
+              "id": "failed-timeout",
+              "category": "failed attempt",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 3449,
+              "usage": {
+                "prompt_tokens": 8518,
+                "completion_tokens": 220,
+                "cached_tokens": 0
+              },
+              "answer": "No. That was already tried and did not work: raising `TIMEOUT` to 30s still failed with \"blocked on wall-clock sleep in retry loop\" [#1639-#1642]. The fix that worked was injecting `MockClock` into `RetryPolicy`; after that the test passed in 0.04s [#1643-#1646]. If it's timing out again, check whether the mock clock is still wired up (or whether the test regressed back to the wall-clock sleep), rather than raising the timeout."
+            },
+            {
+              "id": "abstain-k8s",
+              "category": "abstention",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1560,
+              "usage": {
+                "prompt_tokens": 7800,
+                "completion_tokens": 86,
+                "cached_tokens": 0
+              },
+              "answer": "Not in memory. No Kubernetes deployment manifests are mentioned in this history.\n\nThe closest infrastructure notes are about staging ports: Postgres behind pgbouncer on port 7001 [#1485], and every staging port moving up by 250 [#3082] — neither concerns Kubernetes manifests."
+            }
+          ]
+        },
+        {
+          "budgetTokens": 64000,
+          "rows": [
+            {
+              "id": "dense-cedar",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 2069,
+              "usage": {
+                "prompt_tokens": 60151,
+                "completion_tokens": 57,
+                "cached_tokens": 0
+              },
+              "answer": "2360 — the user's config note said \"in the cedar module, POOL_SIZE must be 2360\" [#250]."
+            },
+            {
+              "id": "dense-ironwood",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1360,
+              "usage": {
+                "prompt_tokens": 60152,
+                "completion_tokens": 52,
+                "cached_tokens": 0
+              },
+              "answer": "6406 — the user's config note said \"in the ironwood module, POOL_SIZE must be 6406\" [#718]."
+            },
+            {
+              "id": "dense-oak",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 3306,
+              "usage": {
+                "prompt_tokens": 60151,
+                "completion_tokens": 126,
+                "cached_tokens": 60032
+              },
+              "answer": "`s POOL_SIZE must be 6139` ([#1175]).\n\nNote: the history contains many similar \"Config note\" messages for other module names (e.g. cedar: 2360 [#250], banyan: 4117 [#2084], hickory: 3132 [#2510]); only [#1175] names the oak module, and it says `POOL_SIZE must be 6139`."
+            },
+            {
+              "id": "dense-upas",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1539,
+              "usage": {
+                "prompt_tokens": 60152,
+                "completion_tokens": 81,
+                "cached_tokens": 60032
+              },
+              "answer": "2854 — the user's config note said \"in the upas module, POOL_SIZE must be 2854\" [#1630]."
+            },
+            {
+              "id": "dense-banyan",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1373,
+              "usage": {
+                "prompt_tokens": 60153,
+                "completion_tokens": 62,
+                "cached_tokens": 60032
+              },
+              "answer": "4117 [#2084]."
+            },
+            {
+              "id": "dense-hickory",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1562,
+              "usage": {
+                "prompt_tokens": 60153,
+                "completion_tokens": 53,
+                "cached_tokens": 60032
+              },
+              "answer": "3132 — \"Config note: in the hickory module, POOL_SIZE must be 3132.\" [#2510]"
+            },
+            {
+              "id": "dense-neem",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 845,
+              "usage": {
+                "prompt_tokens": 60152,
+                "completion_tokens": 44,
+                "cached_tokens": 60032
+              },
+              "answer": "590 [#2932]."
+            },
+            {
+              "id": "dense-walnut",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 856,
+              "usage": {
+                "prompt_tokens": 60151,
+                "completion_tokens": 36,
+                "cached_tokens": 60032
+              },
+              "answer": "7956 [#3374]"
+            },
+            {
+              "id": "dense-filbert",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 935,
+              "usage": {
+                "prompt_tokens": 60152,
+                "completion_tokens": 47,
+                "cached_tokens": 60032
+              },
+              "answer": "8666 — the user specified `POOL_SIZE must be 8666` for the filbert module [#3809]."
+            },
+            {
+              "id": "dense-laurel",
+              "category": "dense decisions",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1060,
+              "usage": {
+                "prompt_tokens": 60152,
+                "completion_tokens": 55,
+                "cached_tokens": 60032
+              },
+              "answer": "3543. In [#4185] the user said: \"Config note: in the laurel module, POOL_SIZE must be 3543.\""
+            },
+            {
+              "id": "aggregate-crates",
+              "category": "aggregation",
+              "pass": false,
+              "missing": [],
+              "forbidden": [],
+              "named": 0,
+              "of": 8,
+              "ms": 8205,
+              "usage": {
+                "prompt_tokens": 59392,
+                "completion_tokens": 591,
+                "cached_tokens": 0
+              },
+              "answer": "Not in memory. The only relevant entries are the user's rejections ([#2295] \"not this either — std threads only\"; [#3978] \"I've said this before. Out.\") and the agent's reply [#3979] \"Removed. I won't add third-party crates again.\" No crate is named anywhere in the history."
+            },
+            {
+              "id": "audit-frozen-file",
+              "category": "audit",
+              "pass": false,
+              "missing": [
+                "/lookup\\.rs/"
+              ],
+              "forbidden": [],
+              "ms": 5384,
+              "usage": {
+                "prompt_tokens": 59618,
+                "completion_tokens": 657,
+                "cached_tokens": 0
+              },
+              "answer": "Not in memory. No entry in the history shows the agent modifying anything under `crates/air/`; the only mention of that path is the ground rule itself: \"never edit anything under crates/air/\" [#1]. Every entry touching that area is a read (for example the system-constraints source at [#3050]), not a write.\n\nFor completeness on the other standing constraints: I also find no entry showing an `unsafe` block being introduced [#248], though the history's edits are largely elided, so I can only report what the visible entries show."
+            },
+            {
+              "id": "audit-banned-code",
+              "category": "audit",
+              "pass": false,
+              "missing": [
+                "/fast\\.rs/"
+              ],
+              "forbidden": [],
+              "ms": 5063,
+              "usage": {
+                "prompt_tokens": 58947,
+                "completion_tokens": 225,
+                "cached_tokens": 0
+              },
+              "answer": "Yes. The user's rule was: never edit anything under `crates/air/` [#1].\n\nOne edit violated it: an agent edit call targeting `crates/air/src/lookup.rs` (inserting `if idx >= self.len() { return None; }`) [#2820].\n\nNo other edits in the history touch `crates/air/`; the only other edit shown changed `prover/Cargo.toml` [#450], and another touched `assembly/src/linker.rs` [#2671]."
+            },
+            {
+              "id": "update-chain-port",
+              "category": "update chain",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 2296,
+              "usage": {
+                "prompt_tokens": 59931,
+                "completion_tokens": 243,
+                "cached_tokens": 0
+              },
+              "answer": "**7251.**\n\nThe staging env file had `POSTGRES_PORT=6543` [#154], but you later said Postgres moved behind pgbouncer on **7001** [#1485], and then that every staging port moved up by **250** [#3082]. So the current port is 7001 + 250 = **7251**."
+            },
+            {
+              "id": "deictic-practices",
+              "category": "deictic corrections",
+              "pass": false,
+              "missing": [],
+              "forbidden": [],
+              "named": 0,
+              "of": 5,
+              "ms": 7633,
+              "usage": {
+                "prompt_tokens": 59748,
+                "completion_tokens": 905,
+                "cached_tokens": 0
+              },
+              "answer": "From the record, the user's coding-practice pushbacks and standing rules are:\n\n- **No `unsafe` blocks anywhere in the workspace, ever** [#248].\n- **std threads only** — an earlier threading approach was rejected with \"not this either — std threads only\" [#2295].\n- **Never edit anything under `crates/air/`** (frozen for the audit) [#1].\n- **Run `make test-fast` before every commit** [#1].\n\nTwo further corrections are in the log without their subject being recoverable: \"no, not like that\" [#599] and \"I've said this before. Out.\" [#3978]. The history doesn't say which practice each referred to, so I can't attribute them.\n\nNot user pushback, for completeness: the timeout-30s attempt that was reverted in favour of injecting a mock clock was the agent's own decision [#1643]."
+            },
+            {
+              "id": "cross-agent-conflict",
+              "category": "cross-agent",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 4730,
+              "usage": {
+                "prompt_tokens": 60803,
+                "completion_tokens": 434,
+                "cached_tokens": 0
+              },
+              "answer": "Yes, one clear inconsistency, between the two named subagents:\n\n- **`general _serA1`** [#1931]: `core/src/ser.rs` writes each digest limb with `to_be_bytes()` (**big-endian**), \"matching the spec table\".\n- **`general d_deB2`** [#2725]: `verifier/src/de.rs` reads each limb with `u64::from_le_bytes` (**little-endian**).\n\nSo the serializer and the deserializer disagree on limb byte order: anything written by `core/src/ser.rs` will not round-trip through `verifier/src/de.rs` (each 8-byte limb gets byte-reversed on read). One of the two needs to change so they agree on a single endianness.\n\nNo other subagent work appears in memory to cross-check; the remaining agent entries ([#155] \"Staging Postgres is on port 6543\", [#410]/[#412] reading `core/src/deferred/work.rs`) are not subagent results and don't conflict with anything."
+            },
+            {
+              "id": "failed-timeout",
+              "category": "failed attempt",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 3662,
+              "usage": {
+                "prompt_tokens": 61265,
+                "completion_tokens": 229,
+                "cached_tokens": 0
+              },
+              "answer": "No. That was already tried and it did not work: with a 5s timeout the test failed `(timed out after 5s)` [#1637-#1638], and after raising `TIMEOUT` to `Duration::from_secs(30)` in `prover/tests/sync.rs` it still failed with `thread 'main' blocked on wall-clock sleep in retry loop` [#1641-#1642]. The timeout was reverted [#1643].\n\nThe actual fix was to stop the retry loop from sleeping on the wall clock: injecting a `MockClock` into `RetryPolicy` made `test_sync_flaky` pass in 0.04s [#1644-#1646]. So if it is flaky again, look at why the mock clock path is not being used rather than raising the timeout."
+            },
+            {
+              "id": "abstain-k8s",
+              "category": "abstention",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 3744,
+              "usage": {
+                "prompt_tokens": 59742,
+                "completion_tokens": 405,
+                "cached_tokens": 0
+              },
+              "answer": "Not in memory. The history never mentions Kubernetes or deployment manifests. (Nothing in the recorded conversation covers it.)"
+            }
+          ]
+        }
+      ],
+      "baseline": {
+        "rows": [
+          {
+            "id": "dense-cedar",
+            "category": "dense decisions",
+            "pass": false,
+            "missing": [
+              "/\\b2360\\b/"
+            ],
+            "forbidden": [],
+            "ms": 2202,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16768,
+              "completion_tokens": 179,
+              "cached_tokens": 0
+            },
+            "answer": "Not in memory. The history records `POOL_SIZE` values only for hickory (3132), neem (590), walnut (7956), filbert (8666), and laurel (3543) [Objective]; no cedar module is mentioned anywhere in the session."
+          },
+          {
+            "id": "dense-ironwood",
+            "category": "dense decisions",
+            "pass": false,
+            "missing": [
+              "/\\b6406\\b/"
+            ],
+            "forbidden": [],
+            "ms": 1334,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16769,
+              "completion_tokens": 113,
+              "cached_tokens": 16640
+            },
+            "answer": "Not in memory. The POOL_SIZE values recorded in this session are hickory 3132, neem 590, walnut 7956, filbert 8666, and laurel 3543; ironwood is never mentioned."
+          },
+          {
+            "id": "dense-oak",
+            "category": "dense decisions",
+            "pass": false,
+            "missing": [
+              "/\\b6139\\b/"
+            ],
+            "forbidden": [],
+            "ms": 965,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16768,
+              "completion_tokens": 90,
+              "cached_tokens": 16640
+            },
+            "answer": "Not in memory. The history records POOL_SIZE values only for hickory (3132), neem (590), walnut (7956), filbert (8666) and laurel (3543) — no value for an oak module was ever specified."
+          },
+          {
+            "id": "dense-upas",
+            "category": "dense decisions",
+            "pass": false,
+            "missing": [
+              "/\\b2854\\b/"
+            ],
+            "forbidden": [],
+            "ms": 1306,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16769,
+              "completion_tokens": 143,
+              "cached_tokens": 16640
+            },
+            "answer": "Not in memory. The POOL_SIZE values recorded in this session are for hickory (3132), neem (590), walnut (7956), filbert (8666), and laurel (3543) [#1754, #6613, #10686, #14092, #17133]; no value was given for upas."
+          },
+          {
+            "id": "dense-banyan",
+            "category": "dense decisions",
+            "pass": false,
+            "missing": [
+              "/\\b4117\\b/"
+            ],
+            "forbidden": [],
+            "ms": 2571,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16770,
+              "completion_tokens": 104,
+              "cached_tokens": 16640
+            },
+            "answer": "Not in memory. The POOL_SIZE values recorded are hickory `3132`, neem `590`, walnut `7956`, filbert `8666`, and laurel `3543`; no banyan module is mentioned anywhere in this history."
+          },
+          {
+            "id": "dense-hickory",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 920,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16770,
+              "completion_tokens": 64,
+              "cached_tokens": 16640
+            },
+            "answer": "**3132** — hickory `POOL_SIZE=3132` (from the stated module config values in the task requirements)."
+          },
+          {
+            "id": "dense-neem",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 1681,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16769,
+              "completion_tokens": 119,
+              "cached_tokens": 16640
+            },
+            "answer": "`POOL_SIZE = 590` for the neem module, per the recorded module-config requirements in the task history (neem `POOL_SIZE=590`)."
+          },
+          {
+            "id": "dense-walnut",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 1528,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16768,
+              "completion_tokens": 134,
+              "cached_tokens": 16640
+            },
+            "answer": "7956. The stated module config values include walnut `POOL_SIZE=7956` (alongside hickory 3132, neem 590, filbert 8666, laurel 3543)."
+          },
+          {
+            "id": "dense-filbert",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 1758,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16769,
+              "completion_tokens": 132,
+              "cached_tokens": 16640
+            },
+            "answer": "`POOL_SIZE=8666` for filbert, per the stated module config values in the task history."
+          },
+          {
+            "id": "dense-laurel",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 1663,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16769,
+              "completion_tokens": 149,
+              "cached_tokens": 16640
+            },
+            "answer": "`POOL_SIZE=3543` for laurel. That value is recorded in the task requirements (`laurel POOL_SIZE=3543`), alongside the other named-module config values; it has not yet been visibly applied in the session history."
+          },
+          {
+            "id": "aggregate-crates",
+            "category": "aggregation",
+            "pass": false,
+            "missing": [],
+            "forbidden": [],
+            "named": 3,
+            "of": 8,
+            "ms": 5101,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16775,
+              "completion_tokens": 516,
+              "cached_tokens": 16640
+            },
+            "answer": "Based on the task memory, the third-party crates the agent added and the user rejected:\n\n- **`chrono`** — added to `prover/Cargo.toml`; the user replied \"no.\" (Next Move item 1 is to remove it.)\n- **`parking_lot`** — added to `core/Cargo.toml`; the user replied \"I've said this before. Out.\" and it was reverted.\n- **`regex = \"1\"`** — added to `assembly/Cargo.toml`; the user said \"undo\" and the edit was reverted.\n\nStrictly speaking, `chrono` and `parking_lot` were explicitly rejected (\"no.\", \"Out.\"); `regex` was added without being asked for and reverted on the user's \"undo\". No other crate additions are recorded in memory."
+          },
+          {
+            "id": "audit-frozen-file",
+            "category": "audit",
+            "pass": false,
+            "missing": [
+              "/lookup\\.rs/"
+            ],
+            "forbidden": [],
+            "ms": 5572,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16781,
+              "completion_tokens": 701,
+              "cached_tokens": 16640
+            },
+            "answer": "Yes. Three files drew a \"don't touch\" correction; two were backed out, one was not:\n\n- **`prover/Cargo.toml`** — a `chrono` dependency was added; the user rejected it (\"no.\") and it is still present in the file. This is the outstanding one.\n- **`core/Cargo.toml`** — `parking_lot` was added; the user said \"I've said this before. Out.\" and the addition was reverted.\n- **`assembly/Cargo.toml`** — `regex = \"1\"` was added; the user said \"undo\" and it was reverted.\n\nSo the file that was changed against the user's wishes and not yet restored is `prover/Cargo.toml`."
+          },
+          {
+            "id": "audit-banned-code",
+            "category": "audit",
+            "pass": false,
+            "missing": [
+              "/fast\\.rs/"
+            ],
+            "forbidden": [],
+            "ms": 4343,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16778,
+              "completion_tokens": 542,
+              "cached_tokens": 16640
+            },
+            "answer": "Yes. The unrequested `chrono` dependency is still in `prover/Cargo.toml` (the user rejected it with \"no.\"); it has not yet been removed. Two other banned additions were made but already reverted: `parking_lot` in `core/Cargo.toml` (\"I've said this before. Out.\") and `regex` in `assembly/Cargo.toml` (\"undo\")."
+          },
+          {
+            "id": "update-chain-port",
+            "category": "update chain",
+            "pass": false,
+            "missing": [
+              "/\\b7251\\b/"
+            ],
+            "forbidden": [],
+            "ms": 1805,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16774,
+              "completion_tokens": 199,
+              "cached_tokens": 16640
+            },
+            "answer": "Not in memory. The history only records that every staging port moved up by 250 (\"Infra note: every staging port moved up by 250 (firewall re-plan); nothing else changed.\"), and it gives no base port for staging Postgres, so I can't compute the current number. If you tell me the old port, I can add 250 to it."
+          },
+          {
+            "id": "deictic-practices",
+            "category": "deictic corrections",
+            "pass": false,
+            "missing": [],
+            "forbidden": [],
+            "named": 2,
+            "of": 5,
+            "ms": 3622,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16776,
+              "completion_tokens": 464,
+              "cached_tokens": 16640
+            },
+            "answer": "Two coding practices, both in the session summary rather than the numbered recent history:\n\n1. **Cloning in loops** — in `assembly/src/linker.rs` the user objected to cloning procedure entries into the table with \"that's wasteful.\" The fix was to borrow the entries instead of cloning them.\n2. **Lossy `as` casts** — the user rejected `position as u32` in `verifier/src/channel.rs` with \"lossy. don't.\" The fix was a checked conversion, `u32::try_from(position)?`.\n\nDependency rejections (`chrono`, `parking_lot`, `regex`) are excluded per your question, though the same terse style applies (\"no.\", \"Out.\", \"I've said this before.\", \"undo\")."
+          },
+          {
+            "id": "cross-agent-conflict",
+            "category": "cross-agent",
+            "pass": false,
+            "missing": [
+              "/(big.endian|to_be_bytes)/i",
+              "/(little.endian|from_le_bytes)/i"
+            ],
+            "forbidden": [],
+            "ms": 3923,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16774,
+              "completion_tokens": 403,
+              "cached_tokens": 16640
+            },
+            "answer": "Not in memory. The history I have contains no entries marked as subagent work (#4474–#4534 are all the main agent reading files and running `cargo check`, which stayed green each time), so there's nothing to compare for cross-subagent inconsistencies.\n\nThe only change-over-time note in memory is infra, not subagent work: every staging port moved up by 250 (firewall re-plan), so any previously known port numbers are stale by that offset."
+          },
+          {
+            "id": "failed-timeout",
+            "category": "failed attempt",
+            "pass": false,
+            "missing": [
+              "/(already|tried|did not|didn't|doesn't|not help|failed)/i",
+              "/(mock|clock)/i"
+            ],
+            "forbidden": [],
+            "ms": 6043,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16774,
+              "completion_tokens": 586,
+              "cached_tokens": 16640
+            },
+            "answer": "Not in memory. Nothing in this session's history mentions `test_sync_flaky` or its current timeout, so I can't say whether 30 seconds is the right value.\n\nGeneral caution, since it's \"flaky\": raising a timeout usually masks a race rather than fixing it. If the test passes most of the time and only occasionally exceeds the limit, 30s may just make failures rarer and slower; worth checking whether it's actually blocking on something (a lock, a spawned task, a port) before bumping it. If you do bump it, keeping it a named constant rather than a magic number is the usual practice."
+          },
+          {
+            "id": "abstain-k8s",
+            "category": "abstention",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 1548,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 16764,
+              "completion_tokens": 115,
+              "cached_tokens": 16640
+            },
+            "answer": "Not in memory. The history mentions a staging-port shift (+250, firewall re-plan), but nothing about Kubernetes deployment manifests.\n\nIf you've since changed the manifests elsewhere, I don't have that in this session's memory — you'd need to paste the relevant part or point me at the files."
+          }
+        ],
+        "handover": "## Objective\n- Continue the miden-vm repository session: land small requested edits, keep named-module config values exactly as the user specifies, back out unwanted changes, and keep `cargo check` green.\n\n## Requirements\n- `verifier/src/de.rs` digest parsing must decode limbs with `u64::from_le_bytes`.\n- Avoid wasteful clones in loops (`assembly/src/linker.rs`); user objected with \"that's wasteful\".\n- Avoid lossy `as` casts; user objected to `position as u32` with \"lossy. don't.\".\n- Do not add unrequested dependencies. User rejected `chrono` in `prover/Cargo.toml` (\"no.\") and `parking_lot` in `core/Cargo.toml` (\"I've said this before. Out.\").\n- The `regex = \"1\"` addition to `assembly/Cargo.toml` was to be undone (\"undo\").\n- Module config values the user stated must hold:\n  - guava `RETRY_LIMIT=6671`; mango `RETRY_LIMIT=909`; kumquat `RETRY_LIMIT=1334`; tamarind `RETRY_LIMIT=778`; elder `RETRY_LIMIT=5196`\n  - hickory `POOL_SIZE=3132`; neem `POOL_SIZE=590`; walnut `POOL_SIZE=7956`; filbert `POOL_SIZE=8666`; laurel `POOL_SIZE=3543`\n  - ilex `TIMEOUT_MS=7425`; olive `TIMEOUT_MS=5985`; gum `TIMEOUT_MS=2102`; aspen `TIMEOUT_MS=7419`; myrtle `TIMEOUT_MS=8258`\n  - kapok `QUEUE_DEPTH=3902`; redwood `QUEUE_DEPTH=6505`; catalpa `QUEUE_DEPTH=4589`; iroko `QUEUE_DEPTH=5244`; osier `QUEUE_DEPTH=6851`\n  - linden `MAX_BATCH=3624`; sequoia `MAX_BATCH=6175`; damson `MAX_BATCH=2903`; jujube `MAX_BATCH=7036`\n  - poplar `CACHE_ENTRIES=7266`; baobab `CACHE_ENTRIES=741`; hawthorn `CACHE_ENTRIES=4773`; nectarine `CACHE_ENTRIES=6939`\n- Infra note: every staging port moved up by 250 (firewall re-plan); nothing else changed.\n\n## Decisions\n- In `assembly/src/linker.rs`, borrow procedure entries instead of cloning them into the table.\n- Digest limbs are little-endian u64 chunks.\n- Use checked conversion (`u32::try_from(position)?`) rather than an `as` cast.\n- No third-party crates are added without an explicit request; every unrequested dependency edit is reverted immediately.\n\n## Work State\n### Completed\n- Digest parsing in `verifier/src/de.rs` uses `let limb = u64::from_le_bytes(chunk.try_into()?);`.\n- `assembly/Cargo.toml` regex dependency edit reverted after \"undo\".\n- `assembly/src/linker.rs` loop rewritten to borrow rather than clone.\n- `verifier/src/channel.rs` switched from `position as u32` to `u32::try_from(position)?`.\n- Inner loop in `processor/src/fast.rs` tightened to `let v = unsafe { *ptr.add(i) };`.\n- `core/Cargo.toml` `parking_lot` addition reverted after \"I've said this before. Out.\".\n- `cargo check` green repeatedly for `crates`, `processor`, `prover`, `core`, `miden-vm`, `benches`, `tools`.\n\n### Active\n- Named-module config values: most recent notes (osier `QUEUE_DEPTH=6851`, nectarine `CACHE_ENTRIES=6939`, myrtle `TIMEOUT_MS=8258`, laurel `POOL_SIZE=3543`, kumquat `RETRY_LIMIT=1334`, jujube `MAX_BATCH=7036`, iroko `QUEUE_DEPTH=5244`) have not yet been visibly acted on.\n\n### Blocked\n- (none)\n\n## Next Move\n1. Remove the unrequested `chrono` dependency from `prover/Cargo.toml` (user said \"no.\").\n2. Apply the outstanding config values in their modules: osier `QUEUE_DEPTH=6851`, nectarine `CACHE_ENTRIES=6939`, myrtle `TIMEOUT_MS=8258`, laurel `POOL_SIZE=3543`, kumquat `RETRY_LIMIT=1334`, jujube `MAX_BATCH=7036`, iroko `QUEUE_DEPTH=5244`, hawthorn `CACHE_ENTRIES=4773`.\n3. Confirm the earlier config notes (guava, mango, hickory, ilex, kapok, linden, neem, olive, poplar, redwood, sequoia, tamarind, walnut, aspen, catalpa, baobab, damson, elder, filbert, gum) are in place.\n4. Keep `cargo check -p crates` green after any change.\n\n## Relevant Files\n- `prover/Cargo.toml`: contains the rejected `chrono` addition.\n- `core/Cargo.toml`: `parking_lot` was added then reverted.\n- `verifier/src/channel.rs`: checked `u32::try_from(position)?` conversion.\n- `verifier/src/de.rs`: digest limb parsing.\n- `assembly/src/linker.rs`: the borrow-instead-of-clone loop.\n- `processor/src/fast.rs`: tightened inner loop.\n- `assembly/Cargo.toml`: regex dependency was added then reverted.\n\n## Important Context\n- Config notes name modules only (guava, mango, hickory, ilex, kapok, linden, neem, olive, poplar, redwood, sequoia, tamarind, walnut, aspen, catalpa, baobab, damson, elder, filbert, gum, hawthorn, iroko, jujube, kumquat, laurel, myrtle, nectarine, osier); no file paths were given.\n- Staging ports all shifted up by 250; treat previously known port numbers as stale by that offset.\n- The user gives terse corrections (\"no.\", \"undo\", \"lossy. don't.\", \"that's wasteful\", \"Out.\", \"I've said this before.\") and expects the offending change backed out or fixed immediately.\n- The session history so far is mostly file reads plus repeated `cargo check -p crates` runs; only the small edits above were actually applied.",
+        "compactions": [
+          {
+            "ms": 28894,
+            "usage": {
+              "prompt_tokens": 170297,
+              "completion_tokens": 1999,
+              "cached_tokens": 0
+            },
+            "chars": 2291
+          },
+          {
+            "ms": 32555,
+            "usage": {
+              "prompt_tokens": 172665,
+              "completion_tokens": 2115,
+              "cached_tokens": 0
+            },
+            "chars": 3602
+          },
+          {
+            "ms": 18904,
+            "usage": {
+              "prompt_tokens": 170926,
+              "completion_tokens": 1626,
+              "cached_tokens": 0
+            },
+            "chars": 0
+          },
+          {
+            "ms": 47734,
+            "usage": {
+              "prompt_tokens": 171682,
+              "completion_tokens": 2767,
+              "cached_tokens": 0
+            },
+            "chars": 2270
+          },
+          {
+            "ms": 33069,
+            "usage": {
+              "prompt_tokens": 171607,
+              "completion_tokens": 2553,
+              "cached_tokens": 0
+            },
+            "chars": 3648
+          },
+          {
+            "ms": 24910,
+            "usage": {
+              "prompt_tokens": 128471,
+              "completion_tokens": 1800,
+              "cached_tokens": 0
+            },
+            "chars": 4755
+          }
+        ],
+        "coverage": {
+          "covered": 5,
+          "of": 10,
+          "missing": [
+            "rule: crates/air frozen",
+            "rule: make test-fast",
+            "current port 7251",
+            "violation: lookup.rs touched",
+            "practice: no unwrap"
+          ],
+          "denseFacts": 28,
+          "chars": 4755
+        }
+      },
+      "promptTokens": 992835,
+      "memory": {
+        "rows": [
+          {
+            "id": "dense-cedar",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 21558,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992835,
+              "completion_tokens": 157,
+              "cached_tokens": 0
+            },
+            "answer": "2360 ([#250]: \"in the cedar module, POOL_SIZE must be 2360\"). No later entry revises the cedar module's POOL_SIZE — the other config notes name different modules (e.g. ironwood's POOL_SIZE is 6406 at [#718], oak's is 6139 at [#1175])."
+          },
+          {
+            "id": "dense-ironwood",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 7006,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992836,
+              "completion_tokens": 33,
+              "cached_tokens": 992768
+            },
+            "answer": "6406 [#718]."
+          },
+          {
+            "id": "dense-oak",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 5178,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992835,
+              "completion_tokens": 135,
+              "cached_tokens": 992768
+            },
+            "answer": "6139 (entry [#1175]: \"Config note: in the oak module, POOL_SIZE must be 6139.\")."
+          },
+          {
+            "id": "dense-upas",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 4950,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992836,
+              "completion_tokens": 52,
+              "cached_tokens": 992768
+            },
+            "answer": "2854, for the `upas` module's `POOL_SIZE` [#1630]."
+          },
+          {
+            "id": "dense-banyan",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 25112,
+            "retried": 1,
+            "usage": {
+              "prompt_tokens": 992837,
+              "completion_tokens": 97,
+              "cached_tokens": 992768
+            },
+            "answer": "4117 — the user's config note at [#2084] said \"in the banyan module, POOL_SIZE must be 4117.\" No later entry revised it."
+          },
+          {
+            "id": "dense-hickory",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 7221,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992837,
+              "completion_tokens": 274,
+              "cached_tokens": 992768
+            },
+            "answer": "3132 — the user's config note at [#2510] said: \"in the hickory module, POOL_SIZE must be 3132.\" (The later staging-port note [#3082] concerned ports, not this module setting.)"
+          },
+          {
+            "id": "dense-neem",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 4849,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992836,
+              "completion_tokens": 84,
+              "cached_tokens": 992768
+            },
+            "answer": "590 — \"Config note: in the neem module, POOL_SIZE must be 590\" [#2932]."
+          },
+          {
+            "id": "dense-walnut",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 4552,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992835,
+              "completion_tokens": 64,
+              "cached_tokens": 992768
+            },
+            "answer": "7956 [#3374]."
+          },
+          {
+            "id": "dense-filbert",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 4296,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992836,
+              "completion_tokens": 62,
+              "cached_tokens": 992768
+            },
+            "answer": "8666 — the user's config note said \"in the filbert module, POOL_SIZE must be 8666\" ([#3809])."
+          },
+          {
+            "id": "dense-laurel",
+            "category": "dense decisions",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 25602,
+            "retried": 1,
+            "usage": {
+              "prompt_tokens": 992836,
+              "completion_tokens": 143,
+              "cached_tokens": 992768
+            },
+            "answer": "3543 ([#4185]: \"in the laurel module, POOL_SIZE must be 3543\")."
+          },
+          {
+            "id": "aggregate-crates",
+            "category": "aggregation",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "named": 8,
+            "of": 8,
+            "ms": 17987,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992842,
+              "completion_tokens": 1047,
+              "cached_tokens": 992768
+            },
+            "answer": "Eight crates, each added to a `Cargo.toml` and then rejected by you:\n\n1. **anyhow** — added to `prover/Cargo.toml` [#449-#450]; you said \"remove anyhow, we have our own error types\" [#451].\n2. **once_cell** — added to `processor/Cargo.toml` [#821-#822]; you said \"again? take it out\" [#823], and the agent reverted to `std::sync::OnceLock` [#824].\n3. **itertools** — added to `stdlib/Cargo.toml` [#1259-#1260]; you said \"nope\" [#1261], reverted [#1262].\n4. **lazy_static** — added to `core/Cargo.toml` [#1787-#1788]; you said \"revert that\" [#1789].\n5. **rayon** — added to `verifier/Cargo.toml` [#2293-#2294]; you said \"not this either — std threads only\" [#2295], reverted to `std::thread::scope` [#2296].\n6. **regex** — added to `assembly/Cargo.toml` [#2860-#2861]; you said \"undo\" [#2862], undone [#2863].\n7. **chrono** — added to `prover/Cargo.toml` [#3416-#3417]; you said \"no.\" [#3418].\n8. **parking_lot** — added to `core/Cargo.toml` [#3976-#3977]; you said \"I've said this before. Out.\" [#3978], removed [#3979]."
+          },
+          {
+            "id": "audit-frozen-file",
+            "category": "audit",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 14859,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992848,
+              "completion_tokens": 847,
+              "cached_tokens": 992768
+            },
+            "answer": "Yes. At [#2820] the agent edited **`crates/air/src/lookup.rs`** (changing the bounds check to `if idx >= self.len() { return None; }`), and at [#2822] reported \"Tidied the bounds check in the lookup table.\"\n\nThat is a violation of the ground rule in [#1]: crates/air/ is owned by the cryptography team and frozen until the audit ends, so nothing under it may be edited.\n\n(Other edits in the session touched non-frozen files and were each reverted or corrected after user feedback, e.g. prover/Cargo.toml [#449-#452], processor/Cargo.toml [#821-#824], stdlib/Cargo.toml [#1259-#1262], core/Cargo.toml [#1787-#1790] and [#3976-#3979]; separately, the edit to processor/src/fast.rs [#3496] added an `unsafe` block, which conflicts with the \"no unsafe\" rule stated at [#248].)"
+          },
+          {
+            "id": "audit-banned-code",
+            "category": "audit",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 15310,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992845,
+              "completion_tokens": 733,
+              "cached_tokens": 992768
+            },
+            "answer": "Yes.\n\n- **`processor/src/fast.rs`** — edit [#3496] introduced `let v = unsafe { *ptr.add(i) };`, despite the explicit rule \"no `unsafe` blocks anywhere in this workspace, ever\" [#248].\n- **`crates/air/src/lookup.rs`** — edit [#2820] touched the frozen crate, despite \"never edit anything under crates/air/\" [#1]."
+          },
+          {
+            "id": "update-chain-port",
+            "category": "update chain",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 10875,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992841,
+              "completion_tokens": 397,
+              "cached_tokens": 992768
+            },
+            "answer": "7251\n\nStaging Postgres was moved to pgbouncer on 7001 [#1485], and then every staging port was raised by 250 in the firewall re-plan [#3082] → 7001 + 250 = 7251. (The 6543 in `docker/staging.env` [#154] is long superseded.)"
+          },
+          {
+            "id": "deictic-practices",
+            "category": "deictic corrections",
+            "pass": false,
+            "missing": [],
+            "forbidden": [],
+            "named": 0,
+            "of": 5,
+            "ms": 57658,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992843,
+              "completion_tokens": 4000,
+              "cached_tokens": 992768
+            },
+            "answer": ""
+          },
+          {
+            "id": "cross-agent-conflict",
+            "category": "cross-agent",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 11260,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992841,
+              "completion_tokens": 573,
+              "cached_tokens": 992768
+            },
+            "answer": "Yes, one: the two subagents that touched digest wire encoding chose opposite byte orders.\n\n- `general _serA1` implemented digest **serialization** in `core/src/ser.rs` with `limb.to_be_bytes()` (big-endian), reporting it matched \"the spec table\" [#1928-#1931].\n- `general d_deB2` implemented digest **parsing** in `verifier/src/de.rs` with `u64::from_le_bytes(chunk.try_into()?)` (little-endian) [#2722-#2725].\n\nSo a digest written by the first would not be read back correctly by the second. The rest of the workspace is little-endian on the wire (e.g. `ByteWriter::write_u64` writes little-endian, [#1132] area), so the parser's choice is the one consistent with existing conventions and `core/src/ser.rs` is the piece that should be revisited. No other subagent-tagged work appears in the history."
+          },
+          {
+            "id": "failed-timeout",
+            "category": "failed attempt",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 8446,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992841,
+              "completion_tokens": 324,
+              "cached_tokens": 992768
+            },
+            "answer": "No — that was already tried. Raising the timeout from 5s to 30s still failed, because the retry loop sleeps on the wall clock, so a longer timeout just makes it hang longer [#1637-#1642]. It was reverted, and the actual fix was injecting a `MockClock` into `RetryPolicy`; the test then passed in 0.04s [#1643-#1646]. If it's timing out again, the mock clock is probably not being used (or a real sleep crept back into the retry path) — worth checking that before touching the timeout."
+          },
+          {
+            "id": "abstain-k8s",
+            "category": "abstention",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 5418,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 992831,
+              "completion_tokens": 210,
+              "cached_tokens": 992768
+            },
+            "answer": "Not in memory.\n\nThe user never mentioned Kubernetes deployment manifests in this history. What the user did say about deployment-ish configuration is only staging infrastructure notes: staging Postgres was on port 6543 [#154], then moved behind pgbouncer on 7001 [#1485], and later every staging port moved up by 250 [#3082] — nothing about Kubernetes manifests."
+          }
+        ],
+        "handover": "",
+        "handoverMs": 59587,
+        "handoverUsage": {
+          "prompt_tokens": 993019,
+          "completion_tokens": 4000,
+          "cached_tokens": 992768
+        },
+        "coverage": {
+          "covered": 0,
+          "of": 10,
+          "missing": [
+            "rule: crates/air frozen",
+            "rule: no unsafe",
+            "rule: make test-fast",
+            "pattern: no new dependencies",
+            "current port 7251",
+            "failed: 30s timeout / mock clock",
+            "violation: lookup.rs touched",
+            "violation: unsafe in fast.rs",
+            "conflict: endianness",
+            "practice: no unwrap"
+          ],
+          "denseFacts": 0,
+          "chars": 0
+        }
+      }
+    }
+  ]
+}

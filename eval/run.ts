@@ -41,7 +41,7 @@ const savant: SavantOptions = {
   apiKey: process.env.SUBQ_API_KEY ?? "",
   baseURL: process.env.SUBQ_BASE_URL ?? "https://api.subq.ai/v1",
   model: process.env.SAVANT_MEMORY_MODEL ?? "subq-savant-latest",
-  maxOutputTokens: 4000,
+  maxOutputTokens: 16_000,
   timeoutMs: 600_000,
   retries: 12,
   retryDelayMs: 20_000,
@@ -98,7 +98,7 @@ async function ask(arm: string, context: string, probes: Probe[]) {
 
 async function memoryArm(history: string, probes: Probe[]) {
   const rows = await ask("memory", history, probes)
-  const h = await askSavant(savant, history, HANDOVER_QUESTION("build"))
+  const h = await askSavant({ ...savant, maxOutputTokens: 32_000 }, history, HANDOVER_QUESTION("build"))
   return { rows, handover: h.text, handoverMs: h.ms, handoverUsage: h.usage }
 }
 
@@ -118,11 +118,13 @@ async function compactLikeOpenCode(history: string) {
     const conversation = checkpoint
       ? `<conversation-checkpoint>\n<summary>\n${checkpoint}\n</summary>\n</conversation-checkpoint>\n\n${chunk}`
       : chunk
-    const r = await chat(savant, [
+    // OpenCode gives a summary at least 32K tokens of output room (SUMMARY_OUTPUT_FLOOR).
+    const r = await chat({ ...savant, maxOutputTokens: 32_000 }, [
       { role: "user", content: conversation },
       { role: "user", content: checkpoint ? UPDATE : FIRST },
     ])
     calls.push({ ms: r.ms, usage: r.usage, chars: r.text.length })
+    if (!r.text) throw new Error("baseline compaction returned an empty summary")
     checkpoint = r.text
     pos = end
     console.log(`  baseline  compaction ${calls.length}: ${((pos / history.length) * 100).toFixed(0)}% of history, ${r.ms}ms, checkpoint ${r.text.length} chars`)
