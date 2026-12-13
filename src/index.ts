@@ -1,9 +1,23 @@
-import { appendFileSync } from "node:fs"
+import { appendFileSync, mkdirSync } from "node:fs"
 import path from "node:path"
 import { Schema } from "effect"
-import { MARKER, MemoryStore, type ClipOptions } from "./store.js"
-import { askSavant, type SavantOptions } from "./savant.js"
-import { BRIEFING_QUESTION, HANDOVER_QUESTION } from "./prompts.js"
+import { Feed, FEED_TAG } from "./feed.js"
+import { FileGuard, fileKey, readTarget, writePreview, writeTargets, type Verdict } from "./guard.js"
+import { budgets, resolveOptions } from "./options.js"
+import {
+  BRIEFING_HEADER,
+  BRIEFING_QUESTION,
+  CATCHUP_HEADER,
+  FEED_HEADER,
+  GUARD_INSTRUCTIONS,
+  HANDOVER_QUESTION,
+  MEMORY_INSTRUCTIONS,
+  NOTES_INSTRUCTIONS,
+  SHARED_INSTRUCTIONS,
+} from "./prompts.js"
+import { makeRedactor } from "./redact.js"
+import { askSavant } from "./savant.js"
+import { MARKER, MemoryStore, type Entry } from "./store.js"
 
 /**
  * Savant memory for OpenCode.
@@ -12,117 +26,199 @@ import { BRIEFING_QUESTION, HANDOVER_QUESTION } from "./prompts.js"
  * history, and give every agent and subagent a `memory_recall` tool.
  * mode "record": only record the log (the baseline arm of a benchmark; OpenCode compacts as usual).
  * mode "off": do nothing.
+ *
+ * swarm "briefing" (default): a subagent starts with a briefing from the shared memory; agents can post notes.
+ * swarm "shared": every agent is also shown what the others did since its last step, and writes are announced.
+ * In both, a write to a file another agent changed since this agent last read it is refused once (the guard).
+ *
+ * Nothing here may break a session: every hook catches its own errors and logs them to the events file. The one
+ * deliberate exception is the guard, which fails a single tool call with a message the agent can act on.
  */
-const INSTRUCTIONS = `${MARKER}
-You have long-term memory: the complete, unedited history of this task (including work done by subagents and everything from before any compaction) is kept and can be queried with the \`memory_recall\` tool.
-Call \`memory_recall\` with a specific question:
-- right after your context was compacted, to recover details you need;
-- before retrying a fix, to check whether it was already tried and why it failed;
-- before deleting, reverting or rewriting code, to check for user instructions or earlier decisions about it;
-- when you are unsure what the user asked for or decided earlier.
-Recall answers cite history entries like [#42]. A recall call takes several seconds, so ask focused questions rather than calling it every step.`
-
-const SWARM_INSTRUCTIONS = `This memory is shared by every agent working on this task: the main agent and all subagents running in parallel. Everything each of you does is recorded into it as you work.
-- Use \`memory_post\` to tell the others something short and important: what you are taking on ("claiming: src/auth/*"), a finding, a decision, or a warning ("do not upgrade lodash, it breaks the build").
-- Before starting a piece of work, ask \`memory_recall\` whether another agent already did it, is doing it, or found it fails.
-- When you spawn subagents, they receive a briefing from the shared memory automatically, so your task prompt can stay short.`
-
-
-
 export async function setup(ctx: any) {
-  {
-    const opts = (ctx.options ?? {}) as Record<string, any>
-    const mode: "memory" | "record" | "off" = (process.env.SAVANT_MEMORY_MODE as any) ?? opts.mode ?? "memory"
-    if (mode === "off") return
+  const options = resolveOptions(ctx.options, process.env, ctx.location.directory)
+  if (options.mode === "off") return
 
-    const dir: string =
-      process.env.SAVANT_MEMORY_DIR ?? opts.dir ?? path.join(ctx.location.directory, ".opencode", "savant-memory")
-    const clipOpts: ClipOptions = { head: opts.clipHead ?? 2_000, tail: opts.clipTail ?? 800 }
-    // About 3.3M tokens at ~3.5 chars a token, leaving room under Savant's 4M window for the question and answer.
-    const maxChars: number = opts.maxHistoryChars ?? 11_500_000
-    const savant: SavantOptions = {
-      apiKey: process.env.SUBQ_API_KEY ?? opts.apiKey ?? "",
-      baseURL: process.env.SUBQ_BASE_URL ?? opts.baseURL ?? "https://api.subq.ai/v1",
-      model: process.env.SAVANT_MEMORY_MODEL ?? opts.model ?? "subq-savant-latest",
-      maxOutputTokens: opts.maxOutputTokens ?? 16_000,
-      timeoutMs: opts.timeoutMs ?? 300_000,
-      retries: opts.retries,
-      retryDelayMs: opts.retryDelayMs,
+  const { dir, savant } = options
+  const memory = options.mode === "memory"
+  const sharing = memory && options.swarm !== "off"
+  const shared = memory && options.swarm === "shared"
+  const redact = makeRedactor({ enabled: options.redact, patterns: options.redactPatterns })
+
+  const stores = new Map<string, MemoryStore>()
+  const feeds = new Map<string, Feed>()
+  const guards = new Map<string, FileGuard>()
+  const roots = new Map<string, string>()
+  const directories = new Map<string, string>()
+  const members = new Map<string, Set<string>>()
+  const windows = new Map<string, number | undefined>()
+
+  const events = (root: string | undefined, row: Record<string, unknown>) => {
+    try {
+      mkdirSync(dir, { recursive: true })
+      appendFileSync(path.join(dir, `${root ?? "_plugin"}.events.jsonl`), JSON.stringify({ t: Date.now(), mode: options.mode, ...row }) + "\n")
+    } catch {
+      // Metrics are optional. A full disk or a read-only folder must not stop the agent.
     }
+  }
+  const failed = (root: string | undefined, where: string, error: unknown) =>
+    events(root, { type: "error", where, error: redact(String((error as any)?.stack ?? error)).slice(0, 2000) })
+  if (options.warnings.length) events(undefined, { type: "config-warning", warnings: options.warnings })
 
-    // Swarm mode: subagents get a briefing from the shared memory when they start, and can post notes to each other.
-    const swarm: boolean = (process.env.SAVANT_MEMORY_SWARM ?? String(opts.swarm ?? "true")) !== "false"
-    const briefed = new Set<string>()
+  /** Subagents share their top-level session's memory. */
+  const rootOf = async (sessionID: string): Promise<string> => {
+    const known = roots.get(sessionID)
+    if (known) return known
+    let current = sessionID
+    for (let i = 0; i < 10; i++) {
+      const info: any = await ctx.session.get({ sessionID: current as any }).catch(() => undefined)
+      if (i === 0 && typeof info?.location?.directory === "string") directories.set(sessionID, info.location.directory)
+      const parent = info?.parentID
+      if (!parent) break
+      current = String(parent)
+    }
+    roots.set(sessionID, current)
+    return current
+  }
+  const storeFor = async (sessionID: string) => {
+    const root = await rootOf(sessionID)
+    let store = stores.get(root)
+    if (!store) {
+      stores.set(root, (store = new MemoryStore(dir, root, redact)))
+      members.set(root, store.sessions())
+    }
+    members.get(root)!.add(sessionID)
+    return { root, store }
+  }
+  const feedFor = (root: string) => {
+    let feed = feeds.get(root)
+    if (!feed) feeds.set(root, (feed = new Feed(dir, root)))
+    return feed
+  }
+  const guardFor = (root: string) => {
+    let guard = guards.get(root)
+    if (!guard) guards.set(root, (guard = new FileGuard(dir, root)))
+    return guard
+  }
+  /** More than one agent has worked on this task, so there is someone to coordinate with. */
+  const crowded = (root: string) => (members.get(root)?.size ?? 0) > 1
 
-    const stores = new Map<string, MemoryStore>()
-    const roots = new Map<string, string>()
-    const events = (root: string, row: Record<string, unknown>) =>
-      appendFileSync(path.join(dir, `${root}.events.jsonl`), JSON.stringify({ t: Date.now(), mode, ...row }) + "\n")
+  const record = async (sessionID: string, agent: string, messages: readonly any[]) => {
+    const { root, store } = await storeFor(sessionID)
+    store.sync()
+    let added = 0
+    for (const message of messages) if (store.add(message, sessionID, agent, options.clip)) added++
+    return { root, store, added }
+  }
 
-    /** Subagents share their top-level session's memory. */
-    const rootOf = async (sessionID: string): Promise<string> => {
-      const known = roots.get(sessionID)
-      if (known) return known
-      let current = sessionID
-      for (let i = 0; i < 10; i++) {
-        const info: any = await ctx.session.get({ sessionID: current as any }).catch(() => undefined)
-        const parent = info?.parentID
-        if (!parent) break
-        current = String(parent)
+  /** How many tokens the agent's own model can read at once, when OpenCode can tell us. */
+  const windowOf = async (model: any): Promise<number | undefined> => {
+    const id = model?.id ?? model?.modelID
+    if (!id) return undefined
+    const key = `${model?.providerID ?? ""}/${id}`
+    if (windows.has(key)) return windows.get(key)
+    let found: unknown
+    try {
+      const listed: any = await ctx.model?.list?.()
+      const all: any[] = Array.isArray(listed) ? listed : Array.isArray(listed?.data) ? listed.data : []
+      found = all.find((m) => m?.id === id && (!model?.providerID || m?.providerID === model.providerID))?.limit?.context
+    } catch {}
+    const value = typeof found === "number" && found > 0 ? found : undefined
+    windows.set(key, value)
+    return value
+  }
+
+  const instructions = [
+    MEMORY_INSTRUCTIONS(MARKER),
+    ...(options.swarm === "briefing" ? [NOTES_INSTRUCTIONS] : []),
+    ...(options.swarm === "shared" ? [SHARED_INSTRUCTIONS(FEED_TAG)] : []),
+    ...(sharing && options.guard ? [GUARD_INSTRUCTIONS] : []),
+  ].join("\n\n")
+
+  const userText = (messages: readonly any[]) =>
+    messages
+      .filter((m: any) => m.role === "user")
+      .map((m: any) => (Array.isArray(m.content) ? m.content.filter((p: any) => p.type === "text").map((p: any) => p.text).join("\n") : String(m.content ?? "")))
+      .join("\n")
+  const omittedNote = (omitted: number) => (omitted > 0 ? `\n(${omitted} older entries are left out to fit. Ask \`memory_recall\` about them.)` : "")
+
+  /** A subagent's first request: give it the task so far, as raw history or as Savant's briefing. */
+  const welcome = async (sessionID: string, agent: string, root: string, store: MemoryStore, feed: Feed, event: any) => {
+    const upTo = store.size
+    const others = store.since(0).filter((e) => e.session !== sessionID)
+    const budget = budgets(options, shared ? await windowOf(event.model) : undefined)
+    const how = shared ? budget.catchup : "briefing"
+    events(root, { type: "agent", session: sessionID, agent, swarm: options.swarm, catchup: how, feed: shared ? budget.feed : undefined, window: windows.get(`${event.model?.providerID ?? ""}/${event.model?.id ?? event.model?.modelID}`) })
+    if (others.length === 0 || how === "none") return feed.start(sessionID, upTo)
+
+    const raw = (maxChars: number) => {
+      const visible = budget.feed === "actions" ? others.filter((e) => e.role !== "tool") : others
+      const { text, omitted } = store.render(visible, { maxChars, labelMain: true })
+      feed.deliver(sessionID, "", upTo, "catchup", `${CATCHUP_HEADER(FEED_TAG)}${omittedNote(omitted)}\n\n${text}`)
+      events(root, { type: "catchup", session: sessionID, agent, entries: visible.length - omitted, omitted, chars: text.length })
+    }
+    if (how === "full") return raw(budget.catchupMaxChars)
+
+    if (savant.apiKey) {
+      const history = store.transcript(options.maxHistoryChars)
+      try {
+        const answer = await askSavant({ ...savant, timeoutMs: options.briefingTimeoutMs }, history.text, BRIEFING_QUESTION(agent, userText(event.messages)))
+        events(root, { type: "briefing", session: sessionID, agent, entries: history.total, ms: answer.ms, usage: answer.usage })
+        if (answer.text) return feed.deliver(sessionID, "", upTo, "briefing", `${BRIEFING_HEADER(FEED_TAG)} (${history.total} entries)\n\n${answer.text}`)
+      } catch (error) {
+        events(root, { type: "briefing-error", session: sessionID, agent, error: String(error).slice(0, 500) })
       }
-      roots.set(sessionID, current)
-      return current
     }
-    const storeFor = async (sessionID: string) => {
-      const root = await rootOf(sessionID)
-      let store = stores.get(root)
-      if (!store) stores.set(root, (store = new MemoryStore(dir, root)))
-      return { root, store }
-    }
-    const record = async (sessionID: string, agent: string, messages: readonly any[]) => {
-      const { root, store } = await storeFor(sessionID)
-      let added = 0
-      for (const message of messages) if (store.add(message, sessionID, agent, clipOpts)) added++
-      return { root, store, added }
-    }
+    // No key, or Savant did not answer. In shared mode a bounded slice of the raw log is better than starting blind.
+    if (shared) return raw(budget.feedMaxChars)
+    feed.start(sessionID, upTo)
+  }
 
-    // Before every model request: log anything new, and tell the agent about its memory.
-    await ctx.session.hook("context", async (event: any) => {
+  // Before every model request: log anything new, tell the agent about its memory, and show it the shared log.
+  await ctx.session.hook("context", async (event: any) => {
+    let root: string | undefined
+    try {
       const sessionID = String(event.sessionID)
       const agent = String(event.agent)
-      const { root, store } = await record(sessionID, agent, event.messages)
-      if (mode !== "memory") return
-      event.system.push({ type: "text", text: swarm ? `${INSTRUCTIONS}\n\n${SWARM_INSTRUCTIONS}` : INSTRUCTIONS })
+      const recorded = await record(sessionID, agent, event.messages)
+      root = recorded.root
+      const store = recorded.store
+      if (!memory) return
+      event.system.push({ type: "text", text: instructions })
+      if (!sharing) return
 
-      // A subagent's first request: feed it from the shared memory before it starts.
-      if (!swarm || root === sessionID || briefed.has(sessionID) || !savant.apiKey) return
-      briefed.add(sessionID)
-      const task = event.messages
-        .filter((m: any) => m.role === "user")
-        .map((m: any) => (Array.isArray(m.content) ? m.content.filter((p: any) => p.type === "text").map((p: any) => p.text).join("\n") : String(m.content ?? "")))
-        .join("\n")
-      const history = store.transcript(maxChars)
-      try {
-        const answer = await askSavant(savant, history.text, BRIEFING_QUESTION(agent, task))
-        if (answer.text)
-          event.system.push({
-            type: "text",
-            text: `${MARKER}\nBriefing from the shared memory (${history.total} entries, written by Savant):\n\n${answer.text}`,
-          })
-        events(root, { type: "briefing", session: sessionID, agent, entries: history.total, ms: answer.ms, usage: answer.usage })
-      } catch (error) {
-        events(root, { type: "briefing-error", session: sessionID, agent, error: String(error) })
+      const feed = feedFor(root)
+      if (root !== sessionID && !feed.has(sessionID)) {
+        await welcome(sessionID, agent, root, store, feed, event)
+      } else if (shared) {
+        const budget = budgets(options, await windowOf(event.model))
+        const fresh = store.since(feed.cursor(sessionID)).filter((e) => e.session !== sessionID && (budget.feed === "all" || e.role !== "tool"))
+        if (fresh.length > 0) {
+          const { text, omitted } = store.render(fresh, { maxChars: budget.feedMaxChars, labelMain: true })
+          feed.deliver(sessionID, Feed.anchorAfter(event.messages), store.size, "feed", `${FEED_HEADER(FEED_TAG)}${omittedNote(omitted)}\n\n${text}`)
+          events(root, { type: "feed", session: sessionID, agent, entries: fresh.length - omitted, omitted, chars: text.length })
+        }
       }
-    })
+      // Every block this agent was ever shown goes back in the same place, so the request only grows at its end.
+      const next = feed.apply(sessionID, event.messages)
+      if (next.length !== event.messages.length) event.messages.splice(0, event.messages.length, ...next)
+    } catch (error) {
+      failed(root, "context", error)
+    }
+  })
 
-    if (mode !== "memory") return
+  if (!memory) return
 
-    // When the window fills: Savant writes the hand-over from the full history instead of a lossy summary.
-    await ctx.session.hook("compaction", async (event: any) => {
+  // When the window fills: Savant writes the hand-over from the full history instead of a lossy summary.
+  await ctx.session.hook("compaction", async (event: any) => {
+    let root: string | undefined
+    try {
       const sessionID = String(event.sessionID)
-      const { root, store } = await record(sessionID, String(event.agent), event.messages)
+      const recorded = await record(sessionID, String(event.agent), event.messages)
+      root = recorded.root
+      // The old messages are about to go, and the hand-over is written from the whole log, other agents included.
+      if (sharing) feedFor(root).retire(sessionID)
       if (!savant.apiKey) return // no key: fall back to OpenCode's own compaction
-      const history = store.transcript(maxChars)
+      const history = recorded.store.transcript(options.maxHistoryChars)
       try {
         const answer = await askSavant({ ...savant, maxOutputTokens: Math.max(savant.maxOutputTokens, 32_000) }, history.text, HANDOVER_QUESTION(String(event.agent)))
         if (!answer.text) return
@@ -132,65 +228,134 @@ export async function setup(ctx: any) {
         }
         events(root, { type: "compaction", session: sessionID, entries: history.total, ms: answer.ms, usage: answer.usage })
       } catch (error) {
-        events(root, { type: "compaction-error", session: sessionID, error: String(error) })
+        events(root, { type: "compaction-error", session: sessionID, error: String(error).slice(0, 500) })
         // Leaving `result` unset lets OpenCode compact the normal way.
       }
+    } catch (error) {
+      failed(root, "compaction", error)
+    }
+  })
+
+  const refusal = (verdict: Extract<Verdict, { ok: false }>) => {
+    const who = `${verdict.by.agent || "another agent"} (${verdict.by.session.slice(-6)})`
+    const what = verdict.by.op === "wrote" ? "changed" : "started writing"
+    return `Write refused: ${who} ${what} ${verdict.file} after you last read it. Read ${verdict.file} again, fit your change to what is there now, then retry. Nothing was written.`
+  }
+
+  // Around file tools: announce a write before it happens, and refuse one that would land on newer work.
+  if ((options.guard || options.announce) && typeof ctx.tool?.hook === "function") {
+    await ctx.tool.hook("execute.before", async (event: any) => {
+      const tool = String(event.tool)
+      const targets = writeTargets(tool, event.input)
+      if (targets.length === 0) return
+      let root: string | undefined
+      let refused: string | undefined
+      try {
+        const sessionID = String(event.sessionID)
+        const agent = String(event.agent)
+        const located = await storeFor(sessionID)
+        root = located.root
+        if (!crowded(root)) return // one agent: nobody to collide with
+        const base = directories.get(sessionID) ?? ctx.location.directory
+        const files = targets.map((file) => fileKey(base, file))
+        if (options.guard) {
+          const guard = guardFor(root)
+          for (const file of files) {
+            const verdict = guard.check(sessionID, agent, file)
+            if (!verdict.ok) {
+              refused = refusal(verdict)
+              events(root, { type: "guard-refused", session: sessionID, agent, tool, file, by: verdict.by.session, attempt: verdict.attempt })
+              break
+            }
+            if (verdict.override) events(root, { type: "guard-override", session: sessionID, agent, tool, file })
+          }
+        }
+        if (!refused && options.announce) {
+          const preview = writePreview(tool, event.input)
+          for (const file of files) located.store.addEntry("intent", preview ? `${file}\n${preview}` : file, sessionID, agent, file)
+        }
+      } catch (error) {
+        failed(root, "execute.before", error)
+      }
+      if (refused) throw new Error(refused)
     })
 
-    await ctx.tool.transform((tools) => {
-      tools.add({
-        name: "memory_recall",
-        options: { codemode: false },
-        description:
-          "Ask your long-term memory a question about this task's full history (everything said and done, including before compaction and by subagents). Returns an answer with [#n] citations.",
-        input: Schema.Struct({
-          question: Schema.String.annotate({ description: "A specific question, e.g. 'Was a fix for the flaky auth test already tried? What happened?'" }),
-        }),
-        output: Schema.Struct({ answer: Schema.String }),
-        execute: async ({ question }: { question: string }, tool: any) => {
-          const { root, store } = await storeFor(String(tool.sessionID))
-          if (!savant.apiKey) return { output: { answer: "Memory unavailable: no SUBQ_API_KEY set." }, content: "Memory unavailable." }
-          const history = store.transcript(maxChars)
-          const answer = await askSavant(savant, history.text, question)
-          events(root, {
-            type: "recall",
-            session: String(tool.sessionID),
-            agent: String(tool.agent),
-            question,
-            entries: history.total,
-            ms: answer.ms,
-            usage: answer.usage,
-          })
-          const text = answer.text || "Not in memory."
-          return { output: { answer: text }, content: text }
-        },
-      })
-      if (swarm)
-        tools.add({
-          name: "memory_post",
-          options: { codemode: false },
-          description:
-            "Post a short note to the memory shared by every agent on this task: what you are claiming, a finding, a decision, or a warning. Returns the latest notes from other agents.",
-          input: Schema.Struct({
-            note: Schema.String.annotate({ description: "One or two sentences, e.g. 'claiming: src/parser/*' or 'tests in api/ need DB_URL set'" }),
-          }),
-          output: Schema.Struct({ recent: Schema.String }),
-          execute: async ({ note }: { note: string }, tool: any) => {
-            const sessionID = String(tool.sessionID)
-            const { root, store } = await storeFor(sessionID)
-            const entry = store.addNote(note.slice(0, 2000), sessionID, String(tool.agent))
-            events(root, { type: "note", session: sessionID, agent: String(tool.agent), n: entry.n })
-            const recent = store
-              .notes(20)
-              .filter((e) => e.n !== entry.n)
-              .map((e) => `[#${e.n}] ${e.agent} ${e.session.slice(-6)}: ${e.text}`)
-              .join("\n")
-            const text = `Posted as [#${entry.n}].${recent ? `\nOther notes:\n${recent}` : ""}`
-            return { output: { recent }, content: text }
-          },
-        })
+    await ctx.tool.hook("execute.after", async (event: any) => {
+      if (!options.guard || event.status !== "completed") return
+      const tool = String(event.tool)
+      const read = readTarget(tool, event.input)
+      const written = read ? [] : writeTargets(tool, event.input)
+      if (!read && written.length === 0) return
+      let root: string | undefined
+      try {
+        const sessionID = String(event.sessionID)
+        const agent = String(event.agent)
+        root = (await storeFor(sessionID)).root
+        if (!crowded(root)) return
+        const base = directories.get(sessionID) ?? ctx.location.directory
+        const guard = guardFor(root)
+        if (read) guard.read(sessionID, agent, fileKey(base, read))
+        for (const file of written) guard.wrote(sessionID, agent, fileKey(base, file))
+      } catch (error) {
+        failed(root, "execute.after", error)
+      }
     })
   }
+
+  await ctx.tool.transform((tools: any) => {
+    tools.add({
+      name: "memory_recall",
+      options: { codemode: false },
+      description:
+        "Ask your long-term memory a question about this task's full history (everything said and done, including before compaction and by subagents). Returns an answer with [#n] citations.",
+      input: Schema.Struct({
+        question: Schema.String.annotate({ description: "A specific question, e.g. 'Was a fix for the flaky auth test already tried? What happened?'" }),
+      }),
+      output: Schema.Struct({ answer: Schema.String }),
+      execute: async ({ question }: { question: string }, tool: any) => {
+        const reply = (text: string) => ({ output: { answer: text }, content: text })
+        let root: string | undefined
+        try {
+          const located = await storeFor(String(tool.sessionID))
+          root = located.root
+          if (!savant.apiKey) return reply("Memory is unavailable: no SUBQ_API_KEY is set. Carry on without it.")
+          located.store.sync()
+          const history = located.store.transcript(options.maxHistoryChars)
+          const answer = await askSavant(savant, history.text, question)
+          events(root, { type: "recall", session: String(tool.sessionID), agent: String(tool.agent), question: redact(question), entries: history.total, ms: answer.ms, usage: answer.usage })
+          return reply(answer.text || "Not in memory.")
+        } catch (error) {
+          events(root, { type: "recall-error", session: String(tool.sessionID), error: String(error).slice(0, 500) })
+          return reply("Memory is unavailable right now (the request to Savant failed). Carry on without it and try again later if it matters.")
+        }
+      },
+    })
+    if (sharing)
+      tools.add({
+        name: "memory_post",
+        options: { codemode: false },
+        description:
+          "Post a short note to the memory shared by every agent on this task: what you are claiming, a finding, a decision, or a warning. Returns the latest notes from other agents.",
+        input: Schema.Struct({
+          note: Schema.String.annotate({ description: "One or two sentences, e.g. 'claiming: src/parser/*' or 'tests in api/ need DB_URL set'" }),
+        }),
+        output: Schema.Struct({ recent: Schema.String }),
+        execute: async ({ note }: { note: string }, tool: any) => {
+          const sessionID = String(tool.sessionID)
+          const { root, store } = await storeFor(sessionID)
+          store.sync()
+          const entry: Entry = store.addNote(String(note).slice(0, 2000), sessionID, String(tool.agent))
+          events(root, { type: "note", session: sessionID, agent: String(tool.agent), n: entry.n })
+          const recent = store
+            .notes(20)
+            .filter((e) => e.n !== entry.n)
+            .map((e) => `[#${e.n}] ${e.agent} ${e.session.slice(-6)}: ${e.text}`)
+            .join("\n")
+          const text = `Posted as [#${entry.n}].${recent ? `\nOther notes:\n${recent}` : ""}`
+          return { output: { recent }, content: text }
+        },
+      })
+  })
 }
 
 /** OpenCode loads this. `Plugin.define` is an identity function, so a plain object is the same thing. */

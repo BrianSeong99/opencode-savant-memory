@@ -179,10 +179,18 @@ describe("swarm", () => {
     expect(requests).toHaveLength(1)
     expect(requests[0].messages[1].content).toContain("RULE: use zoneinfo")
     expect(requests[0].messages[2].content).toContain("fix the timezone test")
-    expect(first.system.map((s: any) => s.text).join()).toContain("Use zoneinfo [#1]")
+    // The briefing sits in the conversation, ahead of the task, and the system prompt stays constant.
+    expect(first.system).toHaveLength(1)
+    expect(first.messages).toHaveLength(2)
+    expect(first.messages[0].content[0].text).toContain("Use zoneinfo [#1]")
+    expect(first.messages[1].content[0].text).toBe("fix the timezone test")
     const second = contextEvent("child", [user("fix the timezone test"), assistant("reading")], "general")
     await o.hooks.context(second)
     expect(requests).toHaveLength(1)
+    // It is still there on every later request, in the same place, so the request only grows at its end.
+    expect(second.messages).toHaveLength(3)
+    expect(second.messages[0]).toEqual(first.messages[0])
+    expect(second.system).toEqual(first.system)
   })
 
   test("the top-level session is never briefed", async () => {
@@ -196,27 +204,31 @@ describe("swarm", () => {
     const o = fakeOpenCode({}, { child: "root", grandchild: "child" })
     await setup(o.ctx)
     await o.hooks.context(contextEvent("grandchild", [user("deep work")], "explore"))
-    expect(readdirSync(o.memDir).filter((f) => !f.includes("events"))).toEqual(["root.jsonl"])
+    const logs = readdirSync(o.memDir).filter((f) => f.endsWith(".jsonl") && !/\.(events|feed|files)\.jsonl$/.test(f))
+    expect(logs).toEqual(["root.jsonl"])
     expect(readFileSync(path.join(o.memDir, "root.jsonl"), "utf8")).toContain("deep work")
   })
 
   test("parallel subagents are each briefed", async () => {
     const o = fakeOpenCode({}, { a: "root", b: "root", c: "root" })
     await setup(o.ctx)
+    await o.hooks.context(contextEvent("root", [user("split the work three ways")]))
     behaviour.delayMs = 30
     const evs = ["a", "b", "c"].map((id) => contextEvent(id, [user(`task ${id}`)], "general"))
     await Promise.all(evs.map((e) => o.hooks.context(e)))
     expect(requests).toHaveLength(3)
-    for (const e of evs) expect(e.system).toHaveLength(2)
+    for (const e of evs) expect(e.messages).toHaveLength(2)
   })
 
   test("a failed briefing does not block the subagent", async () => {
     const o = fakeOpenCode({}, { child: "root" })
     await setup(o.ctx)
+    await o.hooks.context(contextEvent("root", [user("the main task")]))
     behaviour.status = 503
     const e = contextEvent("child", [user("subtask")], "general")
     await o.hooks.context(e)
     expect(e.system).toHaveLength(1)
+    expect(e.messages).toHaveLength(1)
     expect(o.events().find((x) => x.type === "briefing-error")).toBeTruthy()
   })
 

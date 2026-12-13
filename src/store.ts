@@ -1,16 +1,24 @@
 import { createHash } from "node:crypto"
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs"
 import path from "node:path"
+import { Journal, rowId } from "./journal.js"
+import type { Redactor } from "./redact.js"
 
-/** One recorded step of the task: a user message, an assistant reply, or a tool result. */
+/** One recorded step of the task: a user message, an agent reply, a tool result, a note, or a write announcement. */
 export interface Entry {
+  /** Position in the log, starting at 1. Assigned from the order of lines in the file, never stored. */
   n: number
   t: number
   session: string
   agent: string
+  /** "user" | "assistant" | "tool" | "note" | "intent" */
   role: string
   text: string
+  /** For a write announcement: the file being written, relative to the project folder. */
+  file?: string
+  id?: string
 }
+
+type Row = { kind: "seen"; hash: string } | (Omit<Entry, "n"> & { kind?: undefined; n?: number })
 
 export interface ClipOptions {
   /** Characters kept from the start of a long tool input or output. */
@@ -21,7 +29,7 @@ export interface ClipOptions {
 
 const MARKER = "[savant-memory handover]"
 
-function clip(text: string, { head, tail }: ClipOptions) {
+export function clip(text: string, { head, tail }: ClipOptions) {
   if (text.length <= head + tail + 200) return text
   // `slice(-0)` would return the whole string, so an empty tail must be explicit.
   const end = tail > 0 ? text.slice(-tail) : ""
@@ -88,28 +96,45 @@ export function fingerprint(message: any): string {
   return createHash("sha1").update(`${message?.role}:${JSON.stringify(strip(message?.content))}`).digest("hex")
 }
 
+export interface RenderOptions {
+  /** Drop the oldest entries until the text fits. */
+  maxChars?: number
+  /** Label the top-level session's entries "(main)" instead of leaving them unlabelled. */
+  labelMain?: boolean
+}
+
 /**
  * An append-only log of everything that happened in one task, shared by a session and its subagents.
  * Nothing is ever removed, so the start of the rendered transcript never changes and Savant's prompt cache keeps hitting.
  */
 export class MemoryStore {
   readonly file: string
+  private readonly journal: Journal<Row>
   private entries: Entry[] = []
   private seen = new Set<string>()
+  private byId = new Map<string, Entry>()
 
-  constructor(dir: string, rootSessionID: string) {
-    mkdirSync(dir, { recursive: true })
-    this.file = path.join(dir, `${rootSessionID}.jsonl`)
-    if (existsSync(this.file)) {
-      for (const line of readFileSync(this.file, "utf8").split("\n")) {
-        if (!line.trim()) continue
-        try {
-          const row = JSON.parse(line)
-          if (row.kind === "seen") this.seen.add(row.hash)
-          else this.entries.push(row as Entry)
-        } catch {}
+  constructor(
+    dir: string,
+    readonly root: string,
+    private readonly redact: Redactor = (text) => text,
+  ) {
+    this.file = path.join(dir, `${root}.jsonl`)
+    this.journal = new Journal<Row>(this.file, (row) => {
+      if (row.kind === "seen") {
+        this.seen.add(row.hash)
+        return
       }
-    }
+      if (typeof row.text !== "string" || typeof row.role !== "string") return
+      const entry: Entry = { ...row, n: this.entries.length + 1 }
+      this.entries.push(entry)
+      if (entry.id) this.byId.set(entry.id, entry)
+    })
+  }
+
+  /** Picks up entries written by other processes sharing this log. */
+  sync() {
+    this.journal.sync()
   }
 
   get size() {
@@ -121,31 +146,23 @@ export class MemoryStore {
     if (message?.role === "system") return false
     const hash = fingerprint(message)
     if (this.seen.has(hash)) return false
-    this.seen.add(hash)
-    const text = renderMessage(message, clipOpts)
-    const lines = [JSON.stringify({ kind: "seen", hash })]
-    if (text) {
-      const entry: Entry = {
-        n: this.entries.length + 1,
-        t: Date.now(),
-        session,
-        agent,
-        role: message.role,
-        text,
-      }
-      this.entries.push(entry)
-      lines.push(JSON.stringify(entry))
-    }
-    appendFileSync(this.file, lines.join("\n") + "\n")
+    const text = this.redact(renderMessage(message, clipOpts))
+    const rows: Row[] = [{ kind: "seen", hash }]
+    if (text) rows.push({ id: rowId(), t: Date.now(), session, agent, role: String(message.role), text })
+    this.journal.append(rows)
     return Boolean(text)
   }
 
-  /** Adds a note an agent posted for the rest of the swarm (a claim, a finding, a warning). */
+  /** Adds an entry that is not a model message: a note an agent posted, or a write announcement. */
+  addEntry(role: "note" | "intent", text: string, session: string, agent: string, file?: string): Entry {
+    const id = rowId()
+    const row: Row = { id, t: Date.now(), session, agent, role, text: this.redact(text), ...(file ? { file } : {}) }
+    this.journal.append([row])
+    return this.byId.get(id) ?? { ...row, n: this.entries.length }
+  }
+
   addNote(text: string, session: string, agent: string) {
-    const entry: Entry = { n: this.entries.length + 1, t: Date.now(), session, agent, role: "note", text }
-    this.entries.push(entry)
-    appendFileSync(this.file, JSON.stringify(entry) + "\n")
-    return entry
+    return this.addEntry("note", text, session, agent)
   }
 
   /** Notes posted so far, newest last. */
@@ -153,20 +170,48 @@ export class MemoryStore {
     return this.entries.filter((e) => e.role === "note").slice(-limit)
   }
 
+  /** Entries after position `n`, oldest first. */
+  since(n: number): Entry[] {
+    return n <= 0 ? this.entries.slice() : this.entries.slice(n)
+  }
+
+  /** Sessions that have written to this log. */
+  sessions(): Set<string> {
+    return new Set(this.entries.map((e) => e.session))
+  }
+
+  private block(e: Entry, labelMain: boolean): string {
+    const who =
+      e.role === "user" ? "USER" : e.role === "assistant" ? "AGENT" : e.role === "note" ? "NOTE" : e.role === "intent" ? "WRITING" : "TOOL"
+    const isMain = e.session === this.root
+    const where = isMain
+      ? labelMain
+        ? " (main agent)"
+        : e.agent && e.agent !== "build"
+          ? ` (${e.agent} ${e.session.slice(-6)})`
+          : ""
+      : ` (${e.agent || "agent"} ${e.session.slice(-6)})`
+    return `[#${e.n}] ${who}${where}\n${e.text}\n`
+  }
+
+  /** Renders entries as numbered blocks. With `maxChars`, the oldest are dropped first and `omitted` says how many. */
+  render(entries: readonly Entry[], options: RenderOptions = {}): { text: string; omitted: number } {
+    const blocks = entries.map((e) => this.block(e, options.labelMain ?? false))
+    let start = 0
+    if (options.maxChars !== undefined) {
+      let length = blocks.reduce((sum, b) => sum + b.length + 1, 0)
+      while (length > options.maxChars && start < blocks.length - 1) length -= blocks[start++].length + 1
+    }
+    return { text: blocks.slice(start).join("\n"), omitted: start }
+  }
+
   /**
    * The whole history as one transcript. When it would pass `maxChars`, the oldest entries are dropped, which is the
    * only case where the cached prefix changes.
    */
   transcript(maxChars: number): { text: string; first: number; total: number } {
-    const blocks = this.entries.map((e) => {
-      const who = e.role === "user" ? "USER" : e.role === "assistant" ? "AGENT" : e.role === "note" ? "NOTE" : "TOOL"
-      const where = e.agent && e.agent !== "build" ? ` (${e.agent} ${e.session.slice(-6)})` : ""
-      return `[#${e.n}] ${who}${where}\n${e.text}\n`
-    })
-    let start = 0
-    let length = blocks.reduce((sum, b) => sum + b.length, 0)
-    while (length > maxChars && start < blocks.length - 1) length -= blocks[start++].length
-    return { text: blocks.slice(start).join("\n"), first: start + 1, total: blocks.length }
+    const { text, omitted } = this.render(this.entries, { maxChars })
+    return { text, first: omitted + 1, total: this.entries.length }
   }
 }
 
