@@ -1,0 +1,57 @@
+{
+  "label": "pilot-docs",
+  "model": "subq/subq-savant-1.4",
+  "arms": [
+    "shared-actions"
+  ],
+  "repeats": 1,
+  "when": "2026-12-13T07:11:33.440Z",
+  "summary": {
+    "shared-actions": {
+      "pass": 1,
+      "total": 1,
+      "valid": 1,
+      "validPass": 1,
+      "seconds": 298,
+      "cost": 0.13293,
+      "inputTokens": 4345198
+    }
+  },
+  "results": [
+    {
+      "task": "docsdesk",
+      "arm": "shared-actions",
+      "rep": 1,
+      "pass": true,
+      "score": "75/95",
+      "expectedSubagents": 5,
+      "seconds": 298,
+      "timedOut": false,
+      "exit": 0,
+      "subagents": 5,
+      "spawned": 5,
+      "overlapSeconds": 130,
+      "mainWrote": 0,
+      "entries": 192,
+      "intents": 11,
+      "notes": 1,
+      "feeds": 53,
+      "catchups": 5,
+      "briefings": 0,
+      "refused": 0,
+      "recalls": 0,
+      "usage": {
+        "sessions": 6,
+        "peakContext": 121226,
+        "inputFresh": 459374,
+        "inputCached": 3885824,
+        "cachedShare": 0.894,
+        "output": 96274,
+        "cost": 0.13293
+      },
+      "errors": [],
+      "checkOutput": "FACTS      0 of 0 cells right (0 rows reported)\nCONFLICTS  0 cells where agents disagree\nQUOTES     0 of 0 fact rows quote their source and contain the number\nCLAIMS     130 of 130 valid; counted per agent (max 15): v014=25 v015=26 v016=32 v017=20 lead=27\nDECISIONS  0 of 4 valid (0 written, 0 citations of documents filed later)\nMEMO       present, 6294 characters\nSCORE 75/95",
+      "dir": "/home/claude/swarm-runs/pilot-docs/docsdesk-shared-actions-1"
+    }
+  ]
+}

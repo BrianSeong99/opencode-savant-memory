@@ -18,6 +18,7 @@ import { Database } from "bun:sqlite"
 import { DESK } from "./desk"
 import { REGISTRY } from "./registry"
 import { RESEARCH } from "./research"
+import { DOCSDESK } from "./docsdesk"
 import { SHOP } from "./shop"
 import { COORDINATOR, TASKS, type SwarmTask } from "./tasks"
 
@@ -190,7 +191,7 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
   return result
 }
 
-const tasks = [...TASKS, SHOP, DESK, REGISTRY, RESEARCH].filter((t) => (wanted ? wanted.includes(t.id) : !t.big))
+const tasks = [...TASKS, SHOP, DESK, REGISTRY, RESEARCH, DOCSDESK].filter((t) => (wanted ? wanted.includes(t.id) : !t.big))
 const queue: (() => Promise<any>)[] = []
 for (let rep = 1; rep <= repeats; rep++) for (const task of tasks) for (const arm of arms) queue.push(() => runOne(task, arm, rep))
 // --shuffle <seed>: run in a fixed random order, so no mode always goes first.
