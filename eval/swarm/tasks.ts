@@ -177,7 +177,8 @@ import { readFileSync, rmSync } from "node:fs"
 import assert from "node:assert"
 rmSync("out.html", { force: true })
 execFileSync(process.execPath, ["render.js"], { encoding: "utf8", timeout: 20000 })
-const out = readFileSync("out.html", "utf8")
+// Comments are dropped first: a template may document its own placeholders in one, and leaving that alone is fine.
+const out = readFileSync("out.html", "utf8").replace(/<!--[\\s\\S]*?-->/g, "")
 for (const needle of ["Ada Lovelace", "Widget", "Gadget", "19.5", "23", "42.5"]) assert.ok(out.includes(needle), "missing " + needle)
 for (const leftover of ["{{", "}}", "\${", "<%", "%>", "{%", "[[", "__"]) assert.ok(!out.includes(leftover), "unfilled placeholder " + leftover)
 console.log("ok")

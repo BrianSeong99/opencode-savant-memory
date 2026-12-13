@@ -12,7 +12,7 @@ const requests: any[] = []
 const server = Bun.serve({
   port: 0,
   async fetch(req) {
-    const body = await req.json()
+    const body: any = await req.json()
     requests.push(body)
     if (behaviour.delayMs) await Bun.sleep(behaviour.delayMs)
     const status = behaviour.statuses?.shift() ?? behaviour.status ?? 200

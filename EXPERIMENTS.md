@@ -96,8 +96,91 @@ Change: `reasoning_effort: "low"` on recall (now possible through the `extra` op
 
 **Result: no measurable gain.** Latency is dominated by reading the 1M-token prompt, not by reasoning. Kept the default.
 
+## 6. How Savant's prompt cache behaves (2026-12-12)
+
+Why: shared mode puts other agents' work into every request. Whether that is affordable depends on what the cache keeps.
+Method: `probe/cache-probe*.ts`, direct calls with an 80-93K-token prompt and a fresh nonce per series.
+
+| Change to a cached request | Tokens served from cache |
+|---|---|
+| same prompt, new final question | 92,928 of 92,955 |
+| new message added at the end | 92,928 of 101,214, then 101,120 of 108,895 on the next one |
+| text added to the end of the last long message | 80,128 of 80,712 |
+| an assistant turn added in between | 92,928 of 101,221 |
+| one edit in the middle of the long message | 48,000 of 92,958 (everything before the edit) |
+| last 2K characters removed | 0 |
+| system prompt changed or extended | 0 |
+| a short message inserted before the long one | 0 |
+| three identical-prefix requests sent at once | first 0, the other two 80,128 of 80,182 |
+| same request after 1, 2, 5 and 10 minutes idle | 54,400 of 54,490 every time |
+
+**Reading:**
+- The cache keeps the longest unchanged start of a request, in steps of 128 tokens. It survives at least 10 idle minutes.
+- Anything added must go at the end. One changed byte near the start (the system prompt) costs the whole cache.
+- Not every eligible request hits: 3 of 15 came back with 0 cached for no reason I could find. Budget for misses.
+- The response carries no rate-limit headers, so the per-minute limit can only be found by hitting it.
+
+**Changes made because of this:**
+- The plugin's system text is now constant for a session. The briefing used to be pushed into the system prompt on a subagent's first request only, which changed the prompt's start on the second request (and dropped the briefing).
+- Everything an agent is shown from the shared log is stored and re-inserted at the same position on every request.
+
+## 7. Shared mode, first live runs (2026-12-12)
+
+Setup: real OpenCode 2.5.1, Savant as coordinator and both subagents, `eval/swarm/run.ts`.
+
+**Run 1 (codec task):** worked end to end. Window detected as 4,194,304 tokens, so both subagents got the raw log as catch-up and the full feed. 3 write announcements, 3 notes posted unprompted, 11 feed blocks, 73% of input tokens served from cache, $0.015 for the whole three-agent run.
+
+**Pilot (4 tasks, both arms): shared 3/4, isolated 4/4.** The shared failure was caused by the plugin:
+- The agent told to write `decoder.py` wrote `encoder.py` instead. Its catch-up showed the sibling's task as `[#2] USER (general …)  You are a subagent… Create encoder.py`, and it took that for its own task.
+- The sibling then tried to write `encoder.py`, the guard refused it (correctly: another agent had just written that file), it accepted the existing file, and nobody wrote `decoder.py`.
+
+**Fix:** a subagent's incoming task is labelled `INSTRUCTIONS TO <agent>`, the catch-up ends by naming the reader and pointing at its own task, and the system text says to do only your own task. Regression test added. The failure did not recur in 20 later shared runs.
+
+**Lesson:** showing an agent more of what others were told can make it do their job. This is the "more context can hurt" risk, observed.
+
+## 8. Shared vs isolated, ten tasks, two rounds (2026-12-12)
+
+Hypothesis (written before the runs): on tasks where two agents must agree on a detail neither was told, shared mode cuts failures at least in half. If it does not, drop the idea.
+
+Method:
+- Ten small two-agent tasks, each hiding one decision (wire format, function names, file location, storage format, export style, column names, placeholder syntax, JSON keys, output folder, unit). `eval/swarm/tasks.ts`.
+- A coordinator starts both subagents in one step with fixed prompts and does nothing else. Both arms use the same prompts, model and folder.
+- Arms: `isolated` (plugin only records) and `shared`. The check is written into the folder after the agents stop.
+- Every one of the 40 runs had two subagents overlapping in time and a coordinator that wrote nothing.
+
+| | isolated | shared |
+|---|---|---|
+| passed | 18 of 20 | 19 of 20 |
+| failures from a real mismatch between the two halves | 1 | 0 |
+| failures from running out of time | 1 | 1 |
+| total wall time | 1,960 s | 1,223 s |
+| median time per run | 78 s | 49.5 s |
+| pairs where this arm finished first | 5 | 15 |
+| input tokens | 4.02M | 4.01M |
+| share of input served from cache | 74% | 81% |
+| cost | $0.228 | $0.197 |
+
+Failures in detail:
+- isolated, `people`, round 2: `ingest.py` wrote keys `first_name / last_name / birth_year`; `oldest.py` guessed `first / last / born` from the CSV header. Output was empty. This is the clash the idea is aimed at.
+- both arms, `template`, round 1: the run hit the 240 s limit. In the isolated run the script had not been written yet. In the shared run my check also wrongly counted placeholders inside an HTML comment. Round 2 used a 420 s limit and the corrected check, and both arms passed.
+
+**Result on the hypothesis: not shown.** Failures went from 2 to 1, which meets the rule on paper, but with 20 runs per arm that is one run's difference. Isolated agents rarely fail here because they share a folder: the second agent usually finds the first one's file on disk and follows it.
+
+**What did show up, which I was not testing for:** shared runs finished sooner in 15 of 20 pairs, a median of 25% less wall time, at the same token count and slightly lower cost. If there were no real difference, 15 or more of 20 would happen about 4% of the time (two-sided sign test). I have not established why. Isolated agents slept or polled for the other file a little more often (6 shell sleeps in 5 runs against 3 in 3), and wrote more defensive code for formats they could not see.
+
+**Limits of this evidence:**
+- Tiny tasks: one file per agent, about a minute, about 200K tokens per run. Nothing here needs a long window; a short-window model could carry the same feed.
+- Two runs per cell, one model, tasks I wrote myself.
+- The speed result was found after the fact and needs its own test.
+- Shared folders only. OpenCode 2.5.1 cannot give each subagent its own copy of the repo, which is where a shared log should matter most.
+
+**Decision:** shared mode stays opt-in (`swarm: "shared"`). The default remains `briefing` plus the guard.
+
 ## Open issues
 
-- **Hand-over speed:** 142 s over 1M tokens vs about 42 s for a normal compaction. Ideas: write the hand-over in the background before the window fills (OpenCode does this for its own summaries), or update the previous hand-over instead of rewriting it.
-- **Swarm:** in the smoke test only the main agent used `memory_post`, and one recall after a compaction got no cache hit (0 of 97K tokens). Needs a targeted test.
-- **Cache lifetime is unknown.** Hits were 100% for calls seconds apart; a call a few minutes later with a changed request parameter was cold.
+- **Hand-over speed:** 142 s over 1M tokens vs about 42 s for a normal compaction. Ideas: write the hand-over in the background before the window fills, or update the previous hand-over instead of rewriting it.
+- **Shared mode at scale is untested:** long tasks, more than two subagents, histories past a few hundred thousand tokens.
+- **The speed gain needs a planned test** with more runs and a stated metric.
+- **Writes through the shell are invisible** to the guard and to announcements (`sed -i`, `echo >`, generators).
+- **Rate limit:** unknown, no headers. The plugin retries on 429 with backoff; OpenCode handles the agents' own requests.
+- **Cache misses without a cause:** 3 of 15 eligible probe requests.

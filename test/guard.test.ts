@@ -227,6 +227,15 @@ describe("guard inside the plugin", () => {
     expect(o.events().some((e) => e.type === "guard-override")).toBe(true)
   })
 
+  test("agents working in separate folders (worktrees) are never treated as writing the same file", async () => {
+    const o = fakeOpenCode(savant.url, { ...family, options: { swarm: "shared", catchup: "none" }, sessionDirectories: { a: "/tmp/wt-a", b: "/tmp/wt-b" } })
+    await setup(o.ctx)
+    await o.hooks.context(contextEvent("a", [user("task a")], "general"))
+    await o.hooks.context(contextEvent("b", [user("task b")], "general"))
+    expect((await o.call("a", "general", "write", { path: "src/x.ts", content: "1" })).refused).toBeUndefined()
+    expect((await o.call("b", "general", "write", { path: "src/x.ts", content: "2" })).refused).toBeUndefined()
+  })
+
   test("other tools pass straight through", async () => {
     const o = await start()
     await o.hooks.context(contextEvent("a", [user("task a")], "general"))

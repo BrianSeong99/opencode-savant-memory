@@ -10,7 +10,7 @@ export function mockSavant() {
   const server = Bun.serve({
     port: 0,
     async fetch(req) {
-      const body = await req.json()
+      const body: any = await req.json()
       state.requests.push(body)
       if (state.behaviour.delayMs) await Bun.sleep(state.behaviour.delayMs)
       const status = state.behaviour.statuses?.shift() ?? state.behaviour.status ?? 200
@@ -46,6 +46,8 @@ export interface FakeOptions {
   models?: any[]
   /** Reuse a project folder, to simulate a restart. */
   directory?: string
+  /** Sessions that work in a folder of their own (a separate worktree). */
+  sessionDirectories?: Record<string, string>
 }
 
 /** A stand-in for the OpenCode plugin context, with the hooks and tools the plugin registered exposed for tests. */
@@ -60,7 +62,7 @@ export function fakeOpenCode(savantURL: string, fake: FakeOptions = {}) {
     location: { directory },
     session: {
       hook: async (name: string, fn: any) => void (hooks[name] = fn),
-      get: async ({ sessionID }: { sessionID: string }) => ({ id: sessionID, parentID: parents[sessionID], location: { directory } }),
+      get: async ({ sessionID }: { sessionID: string }) => ({ id: sessionID, parentID: parents[sessionID], location: { directory: fake.sessionDirectories?.[sessionID] ?? directory } }),
     },
     model: { list: async () => fake.models ?? [] },
     tool: {

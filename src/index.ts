@@ -100,6 +100,12 @@ export async function setup(ctx: any) {
     if (!guard) guards.set(root, (guard = new FileGuard(dir, root)))
     return guard
   }
+  /**
+   * One key per real file. A path is resolved against the session's own folder first, so two agents working in
+   * different folders (separate worktrees) never look like they are writing the same file.
+   */
+  const keyOf = (sessionID: string, file: string) =>
+    fileKey(ctx.location.directory, path.resolve(directories.get(sessionID) ?? ctx.location.directory, file))
   /** More than one agent has worked on this task, so there is someone to coordinate with. */
   const crowded = (root: string) => (members.get(root)?.size ?? 0) > 1
 
@@ -258,8 +264,7 @@ export async function setup(ctx: any) {
         const located = await storeFor(sessionID)
         root = located.root
         if (!crowded(root)) return // one agent: nobody to collide with
-        const base = directories.get(sessionID) ?? ctx.location.directory
-        const files = targets.map((file) => fileKey(base, file))
+        const files = targets.map((file) => keyOf(sessionID, file))
         if (options.guard) {
           const guard = guardFor(root)
           for (const file of files) {
@@ -294,10 +299,9 @@ export async function setup(ctx: any) {
         const agent = String(event.agent)
         root = (await storeFor(sessionID)).root
         if (!crowded(root)) return
-        const base = directories.get(sessionID) ?? ctx.location.directory
         const guard = guardFor(root)
-        if (read) guard.read(sessionID, agent, fileKey(base, read))
-        for (const file of written) guard.wrote(sessionID, agent, fileKey(base, file))
+        if (read) guard.read(sessionID, agent, keyOf(sessionID, read))
+        for (const file of written) guard.wrote(sessionID, agent, keyOf(sessionID, file))
       } catch (error) {
         failed(root, "execute.after", error)
       }

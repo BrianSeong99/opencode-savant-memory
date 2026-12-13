@@ -1,23 +1,46 @@
 {
+  "$schema": "https://json.schemastore.org/package.json",
   "name": "opencode-savant-memory",
-  "version": "0.2.0",
-  "description": "Long-horizon memory for OpenCode: keeps the full task history and lets SubQ Savant (4M context) replace compaction and answer recall questions.",
+  "version": "0.3.0",
+  "description": "Long-horizon and shared memory for OpenCode, backed by SubQ Savant's 4M-token window: full-history hand-overs instead of lossy compaction, recall across compactions and subagents, a shared log for agents working in parallel, and a guard against agents overwriting each other.",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "memory",
+    "long-context",
+    "subq",
+    "savant",
+    "multi-agent",
+    "subagents",
+    "compaction"
+  ],
   "type": "module",
   "license": "MIT",
+  "author": "Brian Seong",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./server": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "eval": "bun eval/run.ts",
+    "eval:swarm": "bun eval/swarm/run.ts"
   },
   "peerDependencies": {
     "@opencode/plugin": ">=2.5.0",
-    "effect": "*"
+    "effect": ">=4.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "bun-types": "^1.4.5",
-    "effect": "4.1.0"
-  },
-  "scripts": {
-    "test": "bun test",
-    "eval": "bun eval/run.ts"
+    "effect": "4.1.0",
+    "typescript": "^5.9.0"
   }
 }
