@@ -40,7 +40,7 @@ const TOTALDOCS = 139;
 const CLOSING = (() => {
   const [a, b] = runs, both = a.fin.every(Boolean) && b.fin.every(Boolean), close = Math.abs(a.grade.score[0] - b.grade.score[0]) <= 0.02 * a.grade.score[1];
   const fewer = Math.round(100 * (1 - Math.min(a.seconds, b.seconds) / Math.max(a.seconds, b.seconds))), who = a.seconds < b.seconds ? a : b;
-  if (both && close) return `SCORES ${Math.abs(a.grade.score[0] - b.grade.score[0])} POINTS APART. ${fewer}% FEWER STEPS ${who.arm === 'shared' ? 'WITH' : 'WITHOUT'} THE SHARED LOG.`;
+  if (both && close) return `SCORES ${Math.abs(a.grade.score[0] - b.grade.score[0])} POINTS APART. ${fewer}% FEWER STEPS ${who.arm === 'shared' ? 'WITH' : 'WITHOUT'} SHARED MEMORY.`;
   return 'REPLAYED STEP FOR STEP, NOT BY THE CLOCK.';
 })();
 for (const r of runs) {
@@ -97,7 +97,7 @@ function panel(r, x0, T, frame) {
   R(x0, 0, 160, 180, '#171b24');
   for (let y = 52; y < 134; y += 8) for (let x = x0 + ((y / 8) % 2 ? 0 : 4); x < x0 + 160; x += 8) R(x, y, 1, 1, '#222838');
   R(x0, 12, 160, 37, '#252c3d'); R(x0, 48, 160, 1, '#3a4460');
-  R(x0, 0, 160, 12, sh ? '#123c33' : '#402130'); ctr(sh ? 'SEVEN AGENTS, ONE SHARED LOG' : 'SEVEN AGENTS, EACH ON ITS OWN', x0 + 80, 3, sh ? '#7ef0c4' : '#ff9db5');
+  R(x0, 0, 160, 12, sh ? '#123c33' : '#402130'); ctr(sh ? 'SEVEN AGENTS, ONE SHARED MEMORY' : 'SEVEN AGENTS, EACH ON ITS OWN', x0 + 80, 3, sh ? '#7ef0c4' : '#ff9db5');
   // The archive: one cabinet per company. A drawer lights up each time its filings are opened.
   for (let i = 0; i < 10; i++) {
     const x = cabX(x0, i), n = upto(r.shelf[i], T), hot = r.shelf[i].some(t => t <= T && T - t < 1.2 * SP);
@@ -109,7 +109,7 @@ function panel(r, x0, T, frame) {
     R(x0 + 2, 38, 156, 9, '#0f2a25'); R(x0 + 2, 38, 156, 1, '#2f6f61');
     const n = upto(r.ticks.map(t => t[0]), T), per = Math.max(1, Math.ceil(r.ticks.length / 150));
     for (let i = 0; i < n; i += per) { const k = (i / per) | 0; R(x0 + 4 + (k % 50), 40 + ((k / 50) | 0) * 2, 1, 1, COL[r.ticks[i][1]]); }
-    txt('SHARED LOG ' + n, x0 + 100, 41, '#7ef0c4');
+    txt('SHARED MEMORY ' + n, x0 + 88, 41, '#7ef0c4');
   } else { R(x0 + 2, 38, 156, 9, '#1a2030'); ctr('NO VIEW OF EACH OTHER', x0 + 80, 40, '#6f7890'); }
   for (let i = 0; i < N; i++) {
     const x = Math.round(deskX(x0, i)), writes = upto(r.wrote[i], T);
@@ -155,7 +155,7 @@ function draw(tv) {
     ctr('SEVEN AI AGENTS READ', 160, 34, '#ffffff', 2); ctr('A YEAR OF NVIDIA FILINGS', 160, 48, '#ffffff', 2);
     ctr('139 SEC DOCUMENTS FROM NVIDIA, ITS CUSTOMERS, RIVALS AND SUPPLIERS.', 160, 72, '#cfd6e4');
     ctr('A SCRIPT CHECKS EVERY NUMBER AND EVERY QUOTE AGAINST THE SOURCE.', 160, 81, '#cfd6e4');
-    ctr('LEFT: EACH AGENT ON ITS OWN', 160, 100, '#ff9db5'); ctr('RIGHT: ONE SHARED LOG THEY CAN ALL READ', 160, 109, '#7ef0c4');
+    ctr('LEFT: EACH AGENT ON ITS OWN', 160, 100, '#ff9db5'); ctr('RIGHT: ONE SHARED MEMORY THEY ALL WRITE TO AND READ', 160, 109, '#7ef0c4');
     ctr('REPLAYED STEP FOR STEP: ONE STEP IS ONE MOVE BY ONE AGENT.', 160, 124, '#8791a8');
     ctr('REAL RUNS IN OPENCODE ON SUBQ SAVANT. NOT INVESTMENT ADVICE.', 160, 133, '#8791a8');
     g.globalAlpha = 1;
@@ -169,8 +169,8 @@ function draw(tv) {
   if (A && since > 0) {
     g.globalAlpha = Math.min(1, since / 0.5) * 0.96; R(0, 0, W, H, '#0d0f14'); g.globalAlpha = 1;
     const at = (k, draw) => { if (since > 0.4 + k * 0.75) { g.globalAlpha = Math.min(1, (since - 0.4 - k * 0.75) / 0.35); draw(); g.globalAlpha = 1; } };
-    at(0, () => ctr('THEN ONE MORE STEP,', 160, 14, '#cfd6e4'));
-    at(0, () => ctr('WITH EVERY FILING IN THE PROMPT', 160, 23, '#cfd6e4'));
+    at(0, () => ctr('THEN SAVANT, THE MODEL BEHIND THE MEMORY,', 160, 14, '#cfd6e4'));
+    at(0, () => ctr('RE-READ EVERY FILING IN ONE PROMPT', 160, 23, '#cfd6e4'));
     at(1, () => ctr((A.tokens / 1e6).toFixed(1) + ' MILLION TOKENS', 160, 38, '#ffffff', 2));
     at(1, () => ctr('IN EVERY REQUEST. NO SEARCH INDEX. NO CHUNKS.', 160, 54, '#7ef0c4'));
     at(2, () => ctr(`SAVANT RE-CHECKED ALL ${A.statements} OF THE DESK'S FINDINGS, ${A.per} AT A TIME.`, 160, 72, '#cfd6e4'));
