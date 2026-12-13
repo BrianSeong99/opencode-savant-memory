@@ -6,7 +6,7 @@ import { setup } from "../src/index"
 import { MARKER } from "../src/store"
 
 // ---- a mock Savant (OpenAI-compatible) server ----
-type Behaviour = { status?: number; delayMs?: number; text?: (body: any) => string }
+type Behaviour = { status?: number; statuses?: number[]; delayMs?: number; text?: (body: any) => string }
 let behaviour: Behaviour = {}
 const requests: any[] = []
 const server = Bun.serve({
@@ -15,7 +15,8 @@ const server = Bun.serve({
     const body = await req.json()
     requests.push(body)
     if (behaviour.delayMs) await Bun.sleep(behaviour.delayMs)
-    if (behaviour.status && behaviour.status !== 200) return new Response("boom", { status: behaviour.status })
+    const status = behaviour.statuses?.shift() ?? behaviour.status ?? 200
+    if (status !== 200) return new Response("boom", { status })
     const text = behaviour.text ? behaviour.text(body) : `ANSWER(${body.messages.at(-1).content.slice(0, 40)})`
     return Response.json({
       choices: [{ message: { content: text } }],
@@ -227,6 +228,27 @@ describe("swarm", () => {
     await o.tools.memory_recall.execute({ question: "who has auth?" }, { sessionID: "b", agent: "general" })
     expect(requests.at(-1).messages[1].content).toContain("NOTE (general")
     expect(requests.at(-1).messages[1].content).toContain("claiming src/auth/*")
+  })
+})
+
+describe("rate limits", () => {
+  test("a 429 is retried and the call still succeeds", async () => {
+    const o = fakeOpenCode({ retryDelayMs: 5 })
+    await setup(o.ctx)
+    behaviour = { statuses: [429, 429], text: () => "answer after retry" }
+    const r = await o.tools.memory_recall.execute({ question: "q" }, { sessionID: "root", agent: "build" })
+    expect(r.content).toBe("answer after retry")
+    expect(requests).toHaveLength(3)
+  })
+
+  test("a rate limit that never clears gives up and falls back", async () => {
+    const o = fakeOpenCode({ retryDelayMs: 1, retries: 2 })
+    await setup(o.ctx)
+    behaviour.status = 429
+    const e: any = { ...contextEvent("root", [user("x")]), result: undefined }
+    await o.hooks.compaction(e)
+    expect(e.result).toBeUndefined()
+    expect(requests).toHaveLength(3)
   })
 })
 

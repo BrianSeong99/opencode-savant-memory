@@ -4,15 +4,21 @@ export interface SavantOptions {
   model: string
   maxOutputTokens: number
   timeoutMs: number
+  /** Extra attempts after a 429 (rate limit). Default 5. */
+  retries?: number
+  /** Base wait between attempts when the server gives no Retry-After. Default 15s, growing each attempt. */
+  retryDelayMs?: number
 }
 
 export interface SavantAnswer {
   text: string
   usage?: { prompt_tokens?: number; completion_tokens?: number; cached_tokens?: number }
   ms: number
+  /** How many times the request was retried after a rate limit. */
+  retried?: number
 }
 
-const MEMORY_SYSTEM = `You are the long-term memory of a coding agent working on a task.
+export const MEMORY_SYSTEM = `You are the long-term memory of a coding agent working on a task.
 The message below holds the complete, unedited history of the task so far: every user message, every agent reply, every tool call and its (sometimes trimmed) result, numbered [#n] in order. Subagent work is marked with the subagent's name.
 Rules:
 - Answer only from this history. Do not guess. If the history does not say, answer "Not in memory."
@@ -22,42 +28,57 @@ Rules:
 - Be concise and concrete: file paths, function names, commands, error messages.`
 
 /**
+ * One chat completion against an OpenAI-compatible endpoint (SubQ). A 429 is retried with backoff: SubQ limits tokens
+ * per minute, and one request over a large history can use most of a minute's allowance even when it is cached.
+ */
+export async function chat(opts: SavantOptions, messages: { role: string; content: string }[]): Promise<SavantAnswer> {
+  const started = Date.now()
+  const retries = opts.retries ?? 5
+  for (let attempt = 0; ; attempt++) {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), opts.timeoutMs)
+    try {
+      const res = await fetch(`${opts.baseURL.replace(/\/$/, "")}/chat/completions`, {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "content-type": "application/json", authorization: `Bearer ${opts.apiKey}` },
+        body: JSON.stringify({ model: opts.model, max_tokens: opts.maxOutputTokens, messages }),
+      })
+      if (res.status === 429 && attempt < retries) {
+        const after = Number(res.headers.get("retry-after"))
+        const wait = Number.isFinite(after) && after > 0 ? after * 1000 : (opts.retryDelayMs ?? 15_000) * (attempt + 1)
+        await res.body?.cancel().catch(() => {})
+        await new Promise((resolve) => setTimeout(resolve, wait))
+        continue
+      }
+      const body: any = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(`Savant ${res.status}: ${JSON.stringify(body).slice(0, 500)}`)
+      const text: string = body?.choices?.[0]?.message?.content ?? ""
+      const u = body?.usage ?? {}
+      return {
+        text: text.trim(),
+        usage: {
+          prompt_tokens: u.prompt_tokens,
+          completion_tokens: u.completion_tokens,
+          cached_tokens: u.prompt_tokens_details?.cached_tokens ?? u.cached_tokens,
+        },
+        ms: Date.now() - started,
+        retried: attempt,
+      }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+}
+
+/**
  * Asks Savant a question about the history. The system prompt and the history come first and stay byte-identical
  * between calls (the history only grows at the end), so repeated questions reuse Savant's prompt cache.
  */
-export async function askSavant(opts: SavantOptions, history: string, question: string): Promise<SavantAnswer> {
-  const started = Date.now()
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), opts.timeoutMs)
-  try {
-    const res = await fetch(`${opts.baseURL.replace(/\/$/, "")}/chat/completions`, {
-      method: "POST",
-      signal: controller.signal,
-      headers: { "content-type": "application/json", authorization: `Bearer ${opts.apiKey}` },
-      body: JSON.stringify({
-        model: opts.model,
-        max_tokens: opts.maxOutputTokens,
-        messages: [
-          { role: "system", content: MEMORY_SYSTEM },
-          { role: "user", content: `<history>\n${history}\n</history>` },
-          { role: "user", content: question },
-        ],
-      }),
-    })
-    const body: any = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(`Savant ${res.status}: ${JSON.stringify(body).slice(0, 500)}`)
-    const text: string = body?.choices?.[0]?.message?.content ?? ""
-    const u = body?.usage ?? {}
-    return {
-      text: text.trim(),
-      usage: {
-        prompt_tokens: u.prompt_tokens,
-        completion_tokens: u.completion_tokens,
-        cached_tokens: u.prompt_tokens_details?.cached_tokens ?? u.cached_tokens,
-      },
-      ms: Date.now() - started,
-    }
-  } finally {
-    clearTimeout(timer)
-  }
+export function askSavant(opts: SavantOptions, history: string, question: string): Promise<SavantAnswer> {
+  return chat(opts, [
+    { role: "system", content: MEMORY_SYSTEM },
+    { role: "user", content: `<history>\n${history}\n</history>` },
+    { role: "user", content: question },
+  ])
 }

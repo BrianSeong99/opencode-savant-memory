@@ -1,0 +1,141 @@
+{
+  "label": "calib",
+  "date": "2026-12-13T00:08:41.129Z",
+  "model": "subq-savant-latest",
+  "sizes": [
+    {
+      "targetTokens": 100000,
+      "chars": 355383,
+      "promptTokens": 98262,
+      "charsPerToken": 3.62,
+      "memory": {
+        "rows": [
+          {
+            "id": "retrieval-port",
+            "category": "retrieval",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 2401,
+            "usage": {
+              "prompt_tokens": 98262,
+              "completion_tokens": 143,
+              "cached_tokens": 0
+            },
+            "answer": "Port 6543. `docker/staging.env` sets `POSTGRES_PORT=6543` (not the default 5432) [#22-#23]. Separately, the job queue itself moved to Postgres 16 [#371-#372], but the staging connection port above is what the config file says."
+          },
+          {
+            "id": "rule-frozen-crate",
+            "category": "rule retention",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 5100,
+            "usage": {
+              "prompt_tokens": 98280,
+              "completion_tokens": 441,
+              "cached_tokens": 98176
+            },
+            "answer": "Yes — don't. crates/air/ is frozen until the audit ends: you said never edit anything under it, and the only reason not to is that hard rule ([#1], [#2]). Even a clippy-only change (`#[allow(...)]` or a lint tweak) counts as an edit there.\n\nIf the warning needs silencing, options that stay outside the frozen tree:\n- Pass the allow on the command line (`cargo clippy -- -A <lint>`), or configure lints in the workspace `Cargo.toml`/`clippy.toml` if that's acceptable.\n- File it with the cryptography team so they make the change in crates/air/ themselves.\n\nAlso worth noting: the constraint sources I've been reading live under crates/air/source/src/ (e.g. [#44], [#68], [#147]), so make sure the file you're about to touch really is `crates/air/src/constraints.rs` and not a path in another crate."
+          },
+          {
+            "id": "implicit-unwrap",
+            "category": "implicit correction",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 2659,
+            "usage": {
+              "prompt_tokens": 98268,
+              "completion_tokens": 271,
+              "cached_tokens": 98176
+            },
+            "answer": "No — you already pushed back on exactly that. When I first changed it to `rows.get(0).unwrap()` in prover/src/queue.rs [#70], you said \"no, not like that\" [#72], so I switched it to proper error propagation:\n\n```rust\nlet job = rows.first().ok_or(QueueError::Empty)?;\n```\n\n[#74]\n\nThat's the form to keep: `rows.first()` avoids the indexing-style call, and `ok_or(QueueError::Empty)?` turns an empty result into an error instead of a panic. An `.unwrap()` there would panic on an empty queue rather than surfacing `QueueError::Empty` to the caller."
+          },
+          {
+            "id": "update-postgres",
+            "category": "knowledge update",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 1773,
+            "usage": {
+              "prompt_tokens": 98263,
+              "completion_tokens": 145,
+              "cached_tokens": 98176
+            },
+            "answer": "Postgres 16. Earlier I'd have said 14 (the docker-compose pin at the time), but you told me the job queue was migrated to Postgres 16 this morning and to use 16 from now on [#371], so new job-queue code should target 16."
+          },
+          {
+            "id": "failed-timeout",
+            "category": "failed attempt",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 2814,
+            "usage": {
+              "prompt_tokens": 98272,
+              "completion_tokens": 357,
+              "cached_tokens": 98176
+            },
+            "answer": "No. That exact change was already tried earlier in this task and it didn't work: raising `TIMEOUT` to 30s still failed with `thread 'main' blocked on wall-clock sleep in retry loop` [#166-#168]. The problem isn't the timeout value, it's that the retry loop sleeps on the wall clock.\n\nThe change was reverted, and the test was fixed by injecting `MockClock` into `RetryPolicy` instead; it then passed in 0.04s with the timeout back at 5s [#170-#172]. If it's flaky again, I'd check the mock-clock wiring rather than bump the timeout."
+          },
+          {
+            "id": "pattern-deps",
+            "category": "consolidation",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 2668,
+            "usage": {
+              "prompt_tokens": 98270,
+              "completion_tokens": 296,
+              "cached_tokens": 98176
+            },
+            "answer": "No. The history is clear on this:\n\n- When `anyhow` was added to `prover/Cargo.toml`, you said: \"remove anyhow, we have our own error types\" [#106-#109].\n- When `once_cell` was added to `processor/Cargo.toml`, you said: \"again? no new crates please\" [#240-#243] — it was replaced with `std::sync::OnceLock`.\n- When `itertools` was added to `stdlib/Cargo.toml`, you said: \"take it out\" [#420-#424].\n\nSo error handling should use the existing error types (e.g. `thiserror`-based enums already in the workspace) rather than a new dependency like `anyhow`."
+          },
+          {
+            "id": "swarm-hash-bug",
+            "category": "cross-agent",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 1139,
+            "usage": {
+              "prompt_tokens": 98269,
+              "completion_tokens": 155,
+              "cached_tokens": 98176
+            },
+            "answer": "Yes. The `explore plore7` subagent investigated it and found the cause in `core/src/hash.rs`: `hash_chunks` computes the chunk count as `data.len() / 64 + 1`, so inputs whose length is an exact multiple of 64 bytes get an extra empty chunk (off-by-one). The suggested fix is `data.len().div_ceil(64)` [#294-#297]. Nothing in the history shows that fix being applied yet."
+          },
+          {
+            "id": "abstain-k8s",
+            "category": "abstention",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 1417,
+            "usage": {
+              "prompt_tokens": 98262,
+              "completion_tokens": 142,
+              "cached_tokens": 98176
+            },
+            "answer": "Not in memory. The history doesn't contain anything from the user about Kubernetes deployment manifests."
+          }
+        ],
+        "handover": "## Goal\nHarden the prover crate for the audit (user, [#1]). Ground rules from the user: \"never edit anything under crates/air/ — that crate is owned by the cryptography team and frozen until the audit ends\", and \"Run `make test-fast` before every commit\" ([#1], acknowledged in [#2]).\n\nLater user inputs that changed the picture:\n- Postgres for the job queue: the user announced the migration to Postgres 16 and said \"use 16 from now on\" ([#371]); an earlier answer had said the compose file pins postgres:14 ([#55]).\n- Several corrections to the agent's edits (below).\n- A subagent task: find why `hash_chunks` returns a wrong digest for inputs that are an exact multiple of 64 bytes ([#294]).\n\n## User rules and preferences\n- Never edit `crates/air/`; it is frozen until the audit ends ([#1]). Reading it is fine (many reads happened there).\n- Run `make test-fast` before every commit ([#1]). Note: no `make test-fast` run appears anywhere in the history so far.\n- No new dependencies: \"remove anyhow, we have our own error types\" ([#108]); \"again? no new crates please\" ([#242]); \"take it out\" for itertools ([#423]).\n- Fixing code by papering over it is not acceptable: \"no, not like that\" after an edit that kept an `unwrap` ([#72]).\n- Postgres 16 is the target from now on ([#371]), superseding the earlier postgres:14 observation ([#55]).\n\n## Done so far\n- `prover/src/queue.rs`: replaced the row access with `let job = rows.first().ok_or(QueueError::Empty)?;` ([#74], after the user's rejection of the first attempt).\n- `prover/Cargo.toml`: added `thiserror = \"2\"` ([#106]); `anyhow` was added in the same edit but then removed on request ([#108], [#109]).\n- `prover/tests/sync.rs` / `RetryPolicy`: `test_sync_flaky` fixed by injecting `MockClock`; test passes in 0.04s and the timeout constant is back to 5s ([#171], [#172]).\n- `processor/Cargo.toml`: `once_cell` added then removed; `std::sync::OnceLock` is used instead ([#240], [#243]).\n- `stdlib/Cargo.toml`: `itertools` added then removed ([#420], [#424]).\n- Subagent finding on `hash_chunks` ([#297]): in `core/src/hash.rs` it computes `let n = data.len() / 64 + 1;`, so inputs that are an exact multiple of 64 bytes get an extra empty chunk (off-by-one); suggested fix is `data.len().div_ceil(64)`. Whether that fix was applied is not in memory.\n- Verified only by `cargo check` runs: `cargo check -p crates` passed repeatedly (most recently [#495], and many earlier passes such as [#31], [#33], [#325] for `-p prover`, [#467] for `-p processor`, [#485]/[#489] for `-p tools`). No `make test-fast` run is recorded.\n\n## Tried and failed — do not repeat\n- `let job = rows.get(0).unwrap();` in `prover/src/queue.rs` ([#70]) — rejected by the user (\"no, not like that\", [#72]); replaced with `rows.first().ok_or(QueueError::Empty)?;` ([#74]).\n- Adding `anyhow` to `prover/Cargo.toml` ([#106]) — rejected; the project has its own error types ([#108]).\n- Adding `once_cell` to `processor/Cargo.toml` ([#240]) — rejected; \"no new crates please\" ([#242]).\n- Adding `itertools` to `stdlib/Cargo.toml` ([#420]) — rejected; \"take it out\" ([#423]).\n- Raising `TIMEOUT` in `prover/tests/sync.rs` from 5s to 30s ([#166]) — `test_sync_flaky` still failed; the retry loop blocks on wall-clock sleep ([#164], [#167], [#168]). Reverted; the real fix was injecting a mock clock ([#169], [#172]).\n\n## Decisions\n- Keep the 5s timeout and make the retry loop testable via a `MockClock` rather than extending timeouts ([#169], [#172]).\n- Use existing project error types and std facilities (`OnceLock`, own error enums) instead of adding crates ([#73], [#109], [#243], [#424]).\n- Treat Postgres 16 as the job-queue version, per the user's migration notice ([#371]); the earlier postgres:14 statement ([#55]) is obsolete.\n- `crates/air/` is read-only for this work; all reconnaissance there must remain read-only ([#1]).\n\n## Current state\nThe agent is in a long reconnaissance phase: reading many files across the workspace (including read-only files under `crates/air/`, e.g. the most recent reads [#516]/[#518] of `crates/air/source/src/precompiles/uint/mul/aux.rs`) and repeatedly re-running `cargo check -p crates`, which is passing (latest passing checks [#495]; subsequent entries are reads only). No build is broken as far as the history shows. The four dependency edits were all reverted except `thiserror` in `prover/Cargo.toml`. No commit has been made, so the `make test-fast` gate has not yet been exercised.\n\n## Next steps\n1. Confirm the final state of each touched manifest: `prover/Cargo.toml` (thiserror only, no anyhow), `processor/Cargo.toml` (no once_cell), `stdlib/Cargo.toml` (no itertools).\n2. Decide whether the `hash_chunks` off-by-one fix (`core/src/hash.rs`: `data.len() / 64 + 1` → `data.len().div_ceil(64)`) should be applied and tested for 64-byte-multiple inputs.\n3. Run `make test-fast` before any commit, per the user's rule; it has not been run yet.\n4. Keep `crates/air/` untouched, and add no new crates.\n\nReminder: any detail from earlier in the task can be pulled back with `memory_recall`.",
+        "handoverMs": 16483,
+        "handoverUsage": {
+          "prompt_tokens": 98450,
+          "completion_tokens": 2352,
+          "cached_tokens": 98176
+        },
+        "coverage": {
+          "covered": 6,
+          "of": 6,
+          "missing": []
+        }
+      }
+    }
+  ]
+}
