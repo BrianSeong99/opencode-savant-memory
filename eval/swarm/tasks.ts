@@ -256,14 +256,25 @@ print("ok")
   },
 ]
 
-export const COORDINATOR = (task: SwarmTask) => {
-  const prompts = task.prompts ?? [task.a, task.b]
+/**
+ * The coordinator's prompt. With `planFirst`, the coordinator first writes INTERFACES.md (how the parts talk to each
+ * other) and every subagent is told to follow it: the usual way to run isolated workers, used as a baseline.
+ */
+export const COORDINATOR = (task: SwarmTask, planFirst = false) => {
+  const extra = planFirst ? "\n\n`INTERFACES.md` in this folder fixes how the parts talk to each other. Follow it exactly." : ""
+  const prompts = (task.prompts ?? [task.a, task.b]).map((prompt) => prompt + extra)
   const count = ["two", "three", "four", "five", "six"][prompts.length - 2] ?? String(prompts.length)
+  const first = planFirst
+    ? `Step 1. Read SPEC.md. Then write a file \`INTERFACES.md\` that fixes how the ${count} parts talk to each other: for each file, every function another part will call, with its arguments, what it returns and the exact shape of the data, and which part keeps which state. Be complete and exact: the subagents cannot ask you or each other anything.
+
+Step 2. Start ALL ${count} subagents`
+    : `Start ALL ${count} now`
+  const hands = planFirst ? "apart from reading SPEC.md and writing INTERFACES.md, do not create, edit or read any other files yourself" : "do not create, edit or read any files yourself"
   return `You are coordinating ${count} subagents who work at the same time.
 
-Start ALL ${count} now: make ${count} \`subagent\` tool calls in a single step, all with agent "general", using exactly the prompts below. Copy each prompt word for word and add nothing to it. Then wait until every subagent has finished.
+${first}: make ${count} \`subagent\` tool calls in a single step, all with agent "general", using exactly the prompts below. Copy each prompt word for word and add nothing to it. Then wait until every subagent has finished.
 
-Rules for you: do not create, edit or read any files yourself, do not run any commands, do not start any other subagents, and do not relay information between them. When all have finished, reply with the single word: done.
+Rules for you: ${hands}, do not run any commands, do not start any other subagents, and do not relay information between them. When all have finished, reply with the single word: done.
 
 ${prompts.map((prompt, i) => `Prompt for subagent ${i + 1}:\n<<<\n${prompt}\n>>>`).join("\n\n")}`
 }

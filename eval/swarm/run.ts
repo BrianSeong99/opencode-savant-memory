@@ -35,6 +35,12 @@ const ARM_ENV: Record<string, Record<string, string>> = {
   isolated: { SAVANT_MEMORY_MODE: "record" },
   briefing: { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "briefing" },
   shared: { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "shared" },
+  // The feed without tool results: what the others said, called and wrote, not what they read.
+  "shared-actions": { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "shared", SAVANT_MEMORY_FEED: "actions" },
+  // No plugin help. The coordinator writes the interfaces first, then starts isolated workers.
+  planfirst: { SAVANT_MEMORY_MODE: "record" },
+  // Only the write guard: no sharing of any kind.
+  "guard-only": { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "off", SAVANT_MEMORY_GUARD: "true" },
   // Shared feed without the write guard and announcements, to see which part does the work.
   "feed-only": { SAVANT_MEMORY_MODE: "memory", SAVANT_MEMORY_SWARM: "shared", SAVANT_MEMORY_GUARD: "false", SAVANT_MEMORY_ANNOUNCE: "false" },
 }
@@ -106,7 +112,7 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
   await sh("git", ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "start"], { cwd: dir, timeoutMs: 20_000 })
 
   const started = Date.now()
-  const run = await sh("opencode", ["run", "--standalone", "--auto", "--format", "json", "-m", model, COORDINATOR(task)], {
+  const run = await sh("opencode", ["run", "--standalone", "--auto", "--format", "json", "-m", model, COORDINATOR(task, arm === "planfirst")], {
     cwd: dir,
     env: ARM_ENV[arm],
     timeoutMs,
@@ -175,6 +181,15 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
 const tasks = [...TASKS, SHOP, DESK].filter((t) => (wanted ? wanted.includes(t.id) : !t.big))
 const queue: (() => Promise<any>)[] = []
 for (let rep = 1; rep <= repeats; rep++) for (const task of tasks) for (const arm of arms) queue.push(() => runOne(task, arm, rep))
+// --shuffle <seed>: run in a fixed random order, so no mode always goes first.
+if (args.has("shuffle")) {
+  let state = Number(args.get("shuffle")) || 1
+  const rand = () => ((state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff)
+  for (let i = queue.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1))
+    ;[queue[i], queue[j]] = [queue[j], queue[i]]
+  }
+}
 const results: any[] = []
 await Promise.all(
   Array.from({ length: concurrency }, async () => {
@@ -191,7 +206,7 @@ for (const r of results) {
   s.inputTokens += r.usage.inputFresh + r.usage.inputCached
   if (r.pass) s.pass++
   // A run only tests anything if two subagents really worked at the same time and the coordinator kept its hands off.
-  if (r.subagents >= r.expectedSubagents && (r.overlapSeconds ?? 0) > 0 && r.mainWrote === 0 && !r.timedOut) {
+  if (r.subagents >= r.expectedSubagents && (r.overlapSeconds ?? 0) > 0 && r.mainWrote <= (r.arm === "planfirst" ? 3 : 0) && !r.timedOut) {
     s.valid++
     if (r.pass) s.validPass++
   }
