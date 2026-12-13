@@ -176,11 +176,36 @@ Failures in detail:
 
 **Decision:** shared mode stays opt-in (`swarm: "shared"`). The default remains `briefing` plus the guard.
 
+## 9. Five agents, one trading desk (2026-12-12)
+
+Task (`eval/swarm/desk.ts`): five agents each build one part of a paper-trading desk at the same time: market data, signals, risk, broker, command line. `SPEC.md` fixes what the program prints to the cent and says nothing about how the parts talk to each other. The check replays two price files (one the agents never see) and compares every TRADE line and the final cash with a reference, 51 lines in all. Prices are invented; this says nothing about making money.
+
+| | isolated 1 | shared 1 | isolated 2 | shared 2 |
+|---|---|---|---|---|
+| lines right | 51 of 51 | 51 of 51 | 51 of 51 | 51 of 51 |
+| wall time | 428 s | 229 s | 374 s | 196 s |
+| input tokens | 4.70M | 1.57M | 4.78M | 1.84M |
+| output tokens | 129K | 43K | 124K | 51K |
+| cost | $0.130 | $0.062 | $0.126 | $0.068 |
+
+Runs were made one at a time, alternating modes. All five subagents overlapped in every run and the coordinator wrote nothing.
+
+**Result:**
+- Correctness is the same: every run matched the reference on every line. Isolated Savant agents do make five parts fit; they get there through the files on disk.
+- Shared mode took 47% less time (425 s against 802 s over two runs), read 64% fewer input tokens and cost 49% less. Both pairs point the same way by a wide margin.
+- Where the time goes in isolated mode: about 2.7 times the output tokens. The agents re-read each other's files as they change, wait, and rework.
+
+**A batch I threw away:** the first attempt ran four swarms at once, 24 agents. One subagent never started: `429 Concurrent requests limit exceeded ... the limit is 10 requests in progress at a time`. OpenCode retried for 92 s and then failed that subagent, so its part was never written and the run scored 0 of 51. That was my test setup, not either mode, so the whole batch was discarded and rerun one swarm at a time.
+
+**Limits of this evidence:** two runs per mode, one task that I wrote, one model, about four to seven minutes per run. The histories here are a few hundred thousand tokens per agent at most, so a shorter-window model could still carry them. No correctness gain has been shown anywhere yet.
+
+**Replay:** `viz/` turns the plugin's own logs from two runs into a side-by-side pixel-art replay (`viz/build.py`, `viz/template.html`) and films it (`viz/record.mjs`). The published replay shows the first run of each mode.
+
 ## Open issues
 
 - **Hand-over speed:** 142 s over 1M tokens vs about 42 s for a normal compaction. Ideas: write the hand-over in the background before the window fills, or update the previous hand-over instead of rewriting it.
 - **Shared mode at scale is untested:** long tasks, more than two subagents, histories past a few hundred thousand tokens.
 - **The speed gain needs a planned test** with more runs and a stated metric.
 - **Writes through the shell are invisible** to the guard and to announcements (`sed -i`, `echo >`, generators).
-- **Rate limit:** unknown, no headers. The plugin retries on 429 with backoff; OpenCode handles the agents' own requests.
+- **Rate limits:** SubQ allows 10 requests in progress at a time on this key, so a swarm of more than about eight agents loses subagents. The per-minute token limit is still unknown (no headers).
 - **Cache misses without a cause:** 3 of 15 eligible probe requests.

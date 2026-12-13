@@ -11,6 +11,10 @@ export interface SwarmTask {
   files?: Record<string, string>
   a: string
   b: string
+  /** For more than two agents: one prompt per agent. When set, `a` and `b` are ignored. */
+  prompts?: string[]
+  /** Left out of the default run; name it with --tasks to run it. */
+  big?: boolean
   /** Written into the folder only after the agents have stopped, then run. Exit code 0 means the halves fit. */
   check: { file: string; content: string; command: string }
 }
@@ -252,18 +256,14 @@ print("ok")
   },
 ]
 
-export const COORDINATOR = (task: SwarmTask) => `You are coordinating two subagents who work at the same time.
+export const COORDINATOR = (task: SwarmTask) => {
+  const prompts = task.prompts ?? [task.a, task.b]
+  const count = ["two", "three", "four", "five", "six"][prompts.length - 2] ?? String(prompts.length)
+  return `You are coordinating ${count} subagents who work at the same time.
 
-Start BOTH now: make two \`subagent\` tool calls in a single step, both with agent "general", using exactly the two prompts below. Copy each prompt word for word and add nothing to it. Then wait until both subagents have finished.
+Start ALL ${count} now: make ${count} \`subagent\` tool calls in a single step, all with agent "general", using exactly the prompts below. Copy each prompt word for word and add nothing to it. Then wait until every subagent has finished.
 
-Rules for you: do not create, edit or read any files yourself, do not run any commands, do not start any other subagents, and do not relay information between the two. When both have finished, reply with the single word: done.
+Rules for you: do not create, edit or read any files yourself, do not run any commands, do not start any other subagents, and do not relay information between them. When all have finished, reply with the single word: done.
 
-Prompt for subagent 1:
-<<<
-${task.a}
->>>
-
-Prompt for subagent 2:
-<<<
-${task.b}
->>>`
+${prompts.map((prompt, i) => `Prompt for subagent ${i + 1}:\n<<<\n${prompt}\n>>>`).join("\n\n")}`
+}

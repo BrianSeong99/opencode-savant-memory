@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two trading floors: five agents with and without a shared log</title>
+<meta name="claude:search" content="A pixel-art replay of two real AI agent swarm runs shown side by side. Five agents build a paper-trading desk at the same time: on the left each agent works on its own, on the right they share one log. Small characters walk between desks as they read and write files, and each side ends with a score. Play, pause and scrub the replay; a split-screen race in the style of a retro office game.">
+<style>
+  body { margin: 0; background: #0d0f14; color: #cfd6e4; font-family: ui-monospace, Menlo, Consolas, monospace; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  canvas { width: min(100vw, 1280px); height: auto; image-rendering: pixelated; display: block; }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 10px; width: min(100vw, 1280px); box-sizing: border-box; }
+  button { background: #252c3d; color: #cfd6e4; border: 1px solid #3a4460; padding: 6px 14px; font: inherit; cursor: pointer; }
+  input[type=range] { flex: 1; }
+  .note { font-size: 13px; line-height: 1.5; opacity: .8; padding: 0 12px 18px; width: min(100vw, 1280px); box-sizing: border-box; margin: 0; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div class="bar" id="bar"><button id="play">Pause</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"><span id="clock"></span></div>
+<p class="note" id="note"></p>
+<script>
+const DATA = /*DATA*/null;
+const W = 320, H = 180, buf = document.createElement('canvas'); buf.width = W; buf.height = H;
+const g = buf.getContext('2d'), out = document.getElementById('c'), o = out.getContext('2d'); o.imageSmoothingEnabled = false;
+// A 3x5 pixel font: five rows per glyph, each row a 3-bit number.
+const FONT = {A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'65555',O:'25552',P:'65644',Q:'25563',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247',
+  0:'75557',1:'26227',2:'61247',3:'61216',4:'55711',5:'74616',6:'34757',7:'71222',8:'75757',9:'75716','.':'00002',',':'00024',':':'02020','-':'00700','/':'11244','+':'02720','!':'22202','?':'61202','%':'51245','$':'36236','(':'24442',')':'21112',"'":'22000','=':'07070','>':'42124','<':'12421','_':'00007','#':'57575','~':'01152','*':'05250'};
+function txt(s, x, y, c, k = 1) { g.fillStyle = c; s = String(s).toUpperCase(); for (let i = 0; i < s.length; i++) { const d = FONT[s[i]]; if (!d) continue; for (let r = 0; r < 5; r++) { const v = +d[r]; for (let b = 0; b < 3; b++) if (v & (4 >> b)) g.fillRect(x + (i * 4 + b) * k, y + r * k, k, k); } } }
+const tw = (s, k = 1) => String(s).length * 4 * k - k;
+const ctr = (s, cx, y, c, k = 1) => txt(s, Math.round(cx - tw(s, k) / 2), y, c, k);
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const COL = ['#4cc9f0', '#ff5d8f', '#ffd166', '#06d6a0', '#b794f6'];
+const PARTS = DATA.parts, runs = DATA.runs;
+const MAXS = Math.max(...runs.map(r => r.seconds)), INTRO = 3.5, PLAY = 36, OUTRO = 7, DURATION = INTRO + PLAY + OUTRO, SP = MAXS / PLAY;
+for (const r of runs) r.by = PARTS.map((_, a) => r.events.filter(e => e.a === a && e.k !== 'feed' && e.k !== 'refused'));
+const deskX = (x0, i) => x0 + 16 + i * 32;
+const partOf = f => PARTS.indexOf(String(f).replace('.py', ''));
+const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+// Where an agent stands for what it is doing: at its own desk, peeking at another desk, at the spec, at the test bench, or at the board.
+function spot(r, x0, a, e) {
+  const home = [deskX(x0, a), 97];
+  if (!e) return home;
+  const j = partOf(e.f);
+  if (e.k === 'write') return j >= 0 && j !== a ? [deskX(x0, j) + 7, 88] : home;
+  if (e.k === 'read') return e.f === 'SPEC.md' ? [x0 + 6 + a * 4, 50] : j >= 0 && j !== a ? [deskX(x0, j) - 7, 88] : home;
+  if (e.k === 'run') return [x0 + 44 + a * 18, 116];
+  if (e.k === 'post' || e.k === 'recall') return r.arm === 'shared' ? [x0 + 48 + a * 18, 49] : home;
+  return home;
+}
+function agentAt(r, x0, a, T) {
+  const ev = r.by[a]; let i = -1; while (i + 1 < ev.length && ev[i + 1].t <= T) i++;
+  const end = Math.min(r.seconds, (r.done[a] ?? r.seconds) + SP * 0.8), done = T >= end;
+  const cur = done ? null : ev[i], prev = done ? ev[i] : ev[i - 1];
+  const from = spot(r, x0, a, prev), to = spot(r, x0, a, cur);
+  const since = done ? T - end : cur ? T - cur.t : 99;
+  const p = Math.min(1, Math.max(0, since / (0.55 * SP))), q = p * p * (3 - 2 * p);
+  return { x: from[0] + (to[0] - from[0]) * q, y: from[1] + (to[1] - from[1]) * q, moving: p < 1 && (from[0] !== to[0] || from[1] !== to[1]), k: cur ? cur.k : done ? 'done' : 'idle', since };
+}
+function sprite(x, y, c, st, frame) {
+  x = Math.round(x); y = Math.round(y);
+  R(x - 3, y + 9, 7, 1, 'rgba(0,0,0,.4)');
+  const step = st.moving ? (frame >> 1) & 1 : 0;
+  R(x - 2, y + 6, 2, 3 - step, '#2b2f3a'); R(x + 1, y + 6, 2, 2 + step, '#2b2f3a');
+  R(x - 3, y + 1, 7, 5, c); R(x - 2, y - 4, 5, 5, '#f1c9a5'); R(x - 2, y - 5, 5, 2, '#3b2f2f');
+  R(x - 1, y - 2, 1, 1, '#222'); R(x + 1, y - 2, 1, 1, '#222');
+  if (st.k === 'write' && !st.moving) { const f = frame & 1; R(x - 4, y + 2 + f, 1, 2, '#f1c9a5'); R(x + 4, y + 3 - f, 1, 2, '#f1c9a5'); }
+  const icon = { write: 'W', read: 'R', run: '>', post: '+', recall: '?', done: '~' }[st.k];
+  if (icon && (st.k === 'done' || st.since < 2.4 * SP)) {
+    R(x - 3, y - 14, 7, 8, st.k === 'done' ? '#d9f7ea' : '#f5f7fb'); R(x - 1, y - 6, 2, 1, st.k === 'done' ? '#d9f7ea' : '#f5f7fb');
+    if (st.k === 'done') { R(x - 2, y - 10, 1, 1, '#0a8f5b'); R(x - 1, y - 9, 1, 1, '#0a8f5b'); R(x, y - 10, 1, 1, '#0a8f5b'); R(x + 1, y - 11, 1, 1, '#0a8f5b'); R(x + 2, y - 12, 1, 1, '#0a8f5b'); }
+    else txt(icon, x - 1, y - 13, '#1b1f2a');
+  }
+}
+const VERB = { read: 'READS', write: 'WRITES', run: 'RUNS A TEST', post: 'POSTS A NOTE', recall: 'ASKS THE MEMORY', refused: 'WRITE REFUSED ON' };
+
+function panel(r, x0, T, frame) {
+  const sh = r.arm === 'shared', over = T >= r.seconds;
+  R(x0, 0, 160, 180, '#171b24');
+  for (let y = 48; y < 132; y += 8) for (let x = x0 + ((y / 8) % 2 ? 0 : 4); x < x0 + 160; x += 8) R(x, y, 1, 1, '#222838');
+  R(x0, 12, 160, 34, '#252c3d'); R(x0, 45, 160, 1, '#3a4460');
+  R(x0, 0, 160, 12, sh ? '#123c33' : '#402130'); ctr(sh ? 'FIVE AGENTS, ONE SHARED LOG' : 'FIVE AGENTS, EACH ON ITS OWN', x0 + 80, 3, sh ? '#7ef0c4' : '#ff9db5');
+  R(x0 + 4, 16, 14, 17, '#e9e4d4'); for (let i = 0; i < 6; i++) R(x0 + 6, 19 + i * 2, 10 - (i % 3), 1, '#9a9484'); txt('SPEC', x0 + 3, 36, '#8791a8');
+  if (sh) {
+    R(x0 + 26, 15, 128, 22, '#0f2a25'); R(x0 + 26, 15, 128, 1, '#2f6f61'); R(x0 + 26, 36, 128, 1, '#2f6f61');
+    let n = 0; while (n < r.ticks.length && r.ticks[n][0] <= T) n++;
+    const per = Math.max(1, Math.ceil(r.ticks.length / 558));
+    for (let i = 0; i < n; i += per) { const k = (i / per) | 0; R(x0 + 28 + (k % 62) * 2, 17 + ((k / 62) | 0) * 2, 1, 1, COL[r.ticks[i][1]]); }
+    txt('SHARED LOG: ' + n + ' ENTRIES', x0 + 27, 39, '#7ef0c4');
+  } else {
+    for (let i = 0; i < 5; i++) { const x = x0 + 28 + i * 25; R(x, 16, 21, 18, '#1a2030'); for (let l = 0; l < 6; l++) R(x + 1, 18 + l * 3, 19, 1, '#2a3244'); }
+    txt('NO VIEW OF EACH OTHER', x0 + 27, 39, '#8791a8');
+  }
+  for (let i = 0; i < 5; i++) {
+    const x = deskX(x0, i);
+    if (!sh && i < 4) R(x + 16, 48, 1, 48, '#3a4460');
+    let writes = 0; for (const e of r.events) if (e.t <= T && e.k === 'write' && e.f === PARTS[i] + '.py') writes++;
+    R(x - 7, 50, 14, 11, '#0b0d12'); R(x - 6, 51, 12, 9, writes ? '#10261f' : '#151922');
+    for (let l = 0; l < Math.min(4, writes); l++) R(x - 5, 52 + l * 2, 5 + ((l * 3 + i) % 5), 1, COL[i]);
+    R(x - 1, 61, 2, 2, '#444c60'); R(x - 11, 63, 22, 8, '#6b4f3a'); R(x - 11, 63, 22, 1, '#8a674c');
+    ctr(PARTS[i], x, 74, COL[i]);
+  }
+  R(x0 + 36, 126, 88, 5, '#2c3446'); ctr('TEST BENCH', x0 + 80, 126, '#8791a8');
+  const where = [];
+  for (let a = 0; a < 5; a++) where.push(agentAt(r, x0, a, T));
+  for (const e of r.events) {
+    const age = T - e.t;
+    if (e.k === 'feed' && age >= 0 && age < 0.6 * SP) { const p = age / (0.6 * SP), w = where[e.a]; for (let d = -2; d <= 0; d++) { const q = Math.min(1, Math.max(0, p + d * 0.08)); R(x0 + 90 + (w.x - x0 - 90) * q, 37 + (w.y - 8 - 37) * q, 2, 2, COL[e.a]); } }
+    if (e.k === 'refused' && age >= 0 && age < 1.6 * SP) { const j = partOf(e.f), x = j >= 0 ? deskX(x0, j) : where[e.a].x; R(x - 8, 49, 16, 13, 'rgba(160,20,40,.55)'); txt('*', x - 1, 53, '#fff', 1); ctr('REFUSED', x, 42, '#ff6b81'); }
+  }
+  for (let a = 0; a < 5; a++) sprite(where[a].x, where[a].y, COL[a], where[a], frame + a);
+  const recent = []; for (let i = r.events.length - 1; i >= 0 && recent.length < 2; i--) { const e = r.events[i]; if (e.t <= T && VERB[e.k]) recent.push(e); }
+  recent.reverse().forEach((e, i) => txt(`${PARTS[e.a]} ${VERB[e.k]} ${e.f}`.slice(0, 38), x0 + 4, 135 + i * 7, COL[e.a]));
+  let files = 0; for (const p of PARTS) if (r.events.some(e => e.t <= T && e.k === 'write' && e.f === p + '.py')) files++;
+  txt('TIME ' + mmss(Math.min(T, r.seconds)), x0 + 4, 151, '#cfd6e4'); txt('FILES ' + files + '/5', x0 + 120, 151, '#cfd6e4');
+  if (over) {
+    R(x0 + 3, 158, 154, 20, r.pass ? '#0e3b2c' : '#4a1622'); R(x0 + 3, 158, 154, 1, r.pass ? '#2fd39a' : '#ff5d8f');
+    txt(r.good + '/' + r.total, x0 + 7, 163, '#ffffff', 2);
+    txt(r.pass ? 'EVERY TRADE MATCHES' : 'TRADES DO NOT MATCH', x0 + 62, 162, r.pass ? '#7ef0c4' : '#ff9db5');
+    txt('LINES RIGHT. TIME ' + mmss(r.seconds), x0 + 62, 170, '#cfd6e4');
+  } else {
+    txt('BUILDING' + '.'.repeat(1 + (frame >> 2) % 3), x0 + 4, 165, '#8791a8');
+    R(x0 + 60, 166, 94, 3, '#252c3d'); R(x0 + 60, 166, Math.round(94 * Math.min(1, T / r.seconds)), 3, sh ? '#2fd39a' : '#ff5d8f');
+  }
+}
+function draw(tv) {
+  const frame = Math.floor(tv * 10), T = tv <= INTRO ? 0 : tv >= INTRO + PLAY ? MAXS + 1 : (tv - INTRO) / PLAY * MAXS;
+  panel(runs[0], 0, T, frame); panel(runs[1], 160, T, frame); R(159, 0, 2, 180, '#0d0f14');
+  if (tv < INTRO) {
+    g.globalAlpha = Math.min(1, (INTRO - tv) / 0.5) * 0.93; R(0, 0, W, H, '#0d0f14'); g.globalAlpha = Math.min(1, (INTRO - tv) / 0.5);
+    ctr('FIVE AI AGENTS BUILD ONE TRADING DESK', 160, 52, '#ffffff', 2);
+    ctr('ALL AT THE SAME TIME. NOBODY TELLS THEM HOW THE PARTS FIT TOGETHER.', 160, 76, '#cfd6e4');
+    ctr('LEFT: EACH AGENT ON ITS OWN', 160, 96, '#ff9db5'); ctr('RIGHT: ONE SHARED LOG THEY CAN ALL READ', 160, 105, '#7ef0c4');
+    ctr('REAL RUNS IN OPENCODE ON SUBQ SAVANT. THE PRICES ARE INVENTED.', 160, 126, '#8791a8');
+    g.globalAlpha = 1;
+  }
+  if (tv > INTRO + PLAY + 0.8) {
+    g.globalAlpha = Math.min(1, (tv - INTRO - PLAY - 0.8) / 0.6); R(40, 106, 240, 24, '#0d0f14'); R(40, 106, 240, 1, '#3a4460'); R(40, 129, 240, 1, '#3a4460');
+    ctr('SAME TASK. SAME MODEL. SAME PROMPTS.', 160, 111, '#ffffff'); ctr('THE ONLY DIFFERENCE IS THE SHARED LOG.', 160, 120, '#7ef0c4'); g.globalAlpha = 1;
+  }
+  o.drawImage(buf, 0, 0, out.width, out.height);
+}
+window.draw = draw; window.DURATION = DURATION;
+if (new URLSearchParams(location.search).has('rec')) { document.getElementById('bar').remove(); document.getElementById('note').remove(); draw(0); }
+else {
+  const play = document.getElementById('play'), seek = document.getElementById('seek'), clock = document.getElementById('clock');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = calm ? DURATION : 0, playing = !calm, last = performance.now();
+  if (calm) play.textContent = 'Replay';
+  const tick = now => { if (playing) { t += (now - last) / 1000; if (t >= DURATION) { t = DURATION; playing = false; play.textContent = 'Replay'; } seek.value = Math.round(t / DURATION * 1000); } last = now; draw(t); clock.textContent = t.toFixed(0) + 's / ' + DURATION.toFixed(0) + 's'; requestAnimationFrame(tick); };
+  play.onclick = () => { if (t >= DURATION) t = 0; playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; };
+  seek.oninput = () => { t = seek.value / 1000 * DURATION; playing = false; play.textContent = 'Play'; };
+  const all = DATA.all.map(r => `${r.arm} ${r.score ?? 'no score'} in ${r.seconds}s`).join('; ');
+  document.getElementById('note').textContent = `A replay of two real runs in OpenCode, sped up ${Math.round(SP)} times. Five agents on SubQ Savant each build one part of a paper-trading desk at the same time, with no description of how the parts talk to each other. The score is how many output lines match a reference to the cent. Left: the plugin only records. Right: shared mode, where each agent sees what the others did since its last step. Shown: the first run of each mode. All runs: ${all}. Prices are invented; nothing here says anything about making money.`;
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

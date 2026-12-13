@@ -15,6 +15,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFil
 import os from "node:os"
 import path from "node:path"
 import { Database } from "bun:sqlite"
+import { DESK } from "./desk"
+import { SHOP } from "./shop"
 import { COORDINATOR, TASKS, type SwarmTask } from "./tasks"
 
 const args = new Map<string, string>()
@@ -131,7 +133,10 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
     bySession.set(row.session, s)
   }
   const subs = [...bySession.values()].filter((s) => s.agent !== "build").sort((x, y) => x.first - y.first)
-  const overlap = subs.length >= 2 ? Math.round((Math.min(subs[0].last, subs[1].last) - Math.max(subs[0].first, subs[1].first)) / 1000) : null
+  // Seconds during which every subagent was at work at once.
+  const expected = task.prompts?.length ?? 2
+  const overlap = subs.length >= 2 ? Math.round((Math.min(...subs.map((s) => s.last)) - Math.max(...subs.map((s) => s.first))) / 1000) : null
+  const score = /SCORE (\d+)\/(\d+)/.exec(check.stdout)
   const main = jsonl(path.join(dir, ".opencode", "run.jsonl"))
   const spawned = main.filter((e) => e.type === "tool_use" && e.part?.tool === "subagent").length
   const mainWrote = main.filter((e) => e.type === "tool_use" && ["write", "edit", "patch", "shell"].includes(e.part?.tool)).length
@@ -141,6 +146,8 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
     arm,
     rep,
     pass: check.code === 0,
+    score: score ? `${score[1]}/${score[2]}` : undefined,
+    expectedSubagents: expected,
     seconds,
     timedOut: run.timedOut,
     exit: run.code,
@@ -165,7 +172,7 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
   return result
 }
 
-const tasks = TASKS.filter((t) => !wanted || wanted.includes(t.id))
+const tasks = [...TASKS, SHOP, DESK].filter((t) => (wanted ? wanted.includes(t.id) : !t.big))
 const queue: (() => Promise<any>)[] = []
 for (let rep = 1; rep <= repeats; rep++) for (const task of tasks) for (const arm of arms) queue.push(() => runOne(task, arm, rep))
 const results: any[] = []
@@ -184,7 +191,7 @@ for (const r of results) {
   s.inputTokens += r.usage.inputFresh + r.usage.inputCached
   if (r.pass) s.pass++
   // A run only tests anything if two subagents really worked at the same time and the coordinator kept its hands off.
-  if (r.subagents >= 2 && (r.overlapSeconds ?? 0) > 0 && r.mainWrote === 0 && !r.timedOut) {
+  if (r.subagents >= r.expectedSubagents && (r.overlapSeconds ?? 0) > 0 && r.mainWrote === 0 && !r.timedOut) {
     s.valid++
     if (r.pass) s.validPass++
   }

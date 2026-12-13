@@ -93,8 +93,8 @@ Files in the log folder:
 
 - The guard and the announcements only see OpenCode's `edit`, `write` and `patch` tools. A file changed through the shell (`sed -i`, a generator, `git checkout`) is invisible to them.
 - Hand-overs over a very long history are slow: 142 s over 1M tokens in my test, against about 42 s for a normal compaction.
-- Shared mode has only been tested with two subagents on small tasks.
-- SubQ limits tokens per minute. The plugin retries on a rate limit with backoff.
+- Shared mode has been tested with two and five subagents on tasks of one to seven minutes, nothing longer.
+- SubQ limits tokens per minute and, on my key, allows 10 requests in progress at a time. A swarm with more agents than that loses subagents to rate-limit errors. The plugin retries its own calls with backoff.
 
 ## Results
 
@@ -109,6 +109,8 @@ All numbers and methods are in [EXPERIMENTS.md](EXPERIMENTS.md), including what 
 | passed | 18 of 20 | 19 of 20 |
 | median time per run | 78 s | 49.5 s |
 | cost | $0.228 | $0.197 |
+
+On a harder five-agent task (one trading desk in five parts, checked to the cent), every run in both modes was fully correct; shared mode took 47% less time and cost 49% less over two runs each.
 
 The difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. Shared runs did finish first in 15 of 20 pairs. That was not the thing being tested, so treat it as a lead. For now shared mode is opt-in.
 
