@@ -46,6 +46,7 @@ const savant: SavantOptions = {
   timeoutMs: 600_000,
   retries: 12,
   retryDelayMs: 20_000,
+  extra: arg("effort") ? { reasoning_effort: arg("effort") } : undefined,
 }
 
 /** Citations like [#16] are removed before scoring so their numbers cannot match an expected answer. */
@@ -120,13 +121,21 @@ async function compactLikeOpenCode(history: string) {
     const conversation = checkpoint
       ? `<conversation-checkpoint>\n<summary>\n${checkpoint}\n</summary>\n</conversation-checkpoint>\n\n${chunk}`
       : chunk
-    // OpenCode gives a summary at least 32K tokens of output room (SUMMARY_OUTPUT_FLOOR).
-    const r = await chat({ ...savant, maxOutputTokens: 32_000 }, [
+    // OpenCode gives a summary at least 32K tokens of output room (SUMMARY_OUTPUT_FLOOR). An empty summary is a
+    // failed compaction, which OpenCode would attempt again, so the baseline gets up to three tries.
+    let r = await chat({ ...savant, maxOutputTokens: 32_000 }, [
       { role: "user", content: conversation },
       { role: "user", content: checkpoint ? UPDATE : FIRST },
     ])
+    for (let tries = 1; !r.text && tries < 3; tries++) {
+      console.log(`  baseline  compaction came back empty (finish=${r.finish}, out=${r.usage?.completion_tokens}); retrying`)
+      r = await chat({ ...savant, maxOutputTokens: 32_000 }, [
+        { role: "user", content: conversation },
+        { role: "user", content: checkpoint ? UPDATE : FIRST },
+      ])
+    }
     calls.push({ ms: r.ms, usage: r.usage, chars: r.text.length })
-    if (!r.text) throw new Error("baseline compaction returned an empty summary")
+    if (!r.text) throw new Error("baseline compaction returned an empty summary three times")
     checkpoint = r.text
     pos = end
     console.log(`  baseline  compaction ${calls.length}: ${((pos / history.length) * 100).toFixed(0)}% of history, ${r.ms}ms, checkpoint ${r.text.length} chars`)
@@ -202,7 +211,7 @@ const coverage = (text: string, probes: Probe[], checks?: { id: string; re: RegE
 }
 
 if (!savant.apiKey) throw new Error("Set SUBQ_API_KEY")
-const out: any = { label, suite, date: new Date().toISOString(), model: savant.model, windowTokens: WINDOW_TOKENS, sizes: [] }
+const out: any = { label, suite, effort: arg("effort") ?? "default", date: new Date().toISOString(), model: savant.model, windowTokens: WINDOW_TOKENS, sizes: [] }
 mkdirSync("results", { recursive: true })
 const file = `results/${out.date.slice(0, 16).replace(/[:T]/g, "-")}-${label}.json`
 for (const tokens of sizes) {

@@ -18,6 +18,8 @@ export interface SavantAnswer {
   ms: number
   /** How many times the request was retried after a rate limit. */
   retried?: number
+  /** The provider's finish reason, for diagnostics. */
+  finish?: string
 }
 
 export const MEMORY_SYSTEM = `You are the long-term memory of a coding agent working on a task.
@@ -36,8 +38,7 @@ Rules:
 export async function chat(opts: SavantOptions, messages: { role: string; content: string }[]): Promise<SavantAnswer> {
   const started = Date.now()
   const retries = opts.retries ?? 5
-  // Savant's reasoning counts against max_tokens. A hard question can spend the whole allowance thinking and return
-  // an empty answer, so an empty "length" finish is retried once with four times the room.
+  // Savant's reasoning counts against max_tokens, and a hard question can come back with no answer text at all.
   let maxTokens = opts.maxOutputTokens
   let grown = false
   for (let attempt = 0; ; attempt++) {
@@ -60,9 +61,11 @@ export async function chat(opts: SavantOptions, messages: { role: string; conten
       const body: any = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(`Savant ${res.status}: ${JSON.stringify(body).slice(0, 500)}`)
       const text: string = (body?.choices?.[0]?.message?.content ?? "").trim()
-      if (!text && body?.choices?.[0]?.finish_reason === "length" && !grown) {
+      // Empty text happens two ways: the allowance ran out while reasoning ("length"), or the model stopped after
+      // reasoning without writing an answer ("stop"). Either way, try once more; give more room if it ran out.
+      if (!text && !grown) {
         grown = true
-        maxTokens = Math.min(maxTokens * 4, 64_000)
+        if (body?.choices?.[0]?.finish_reason === "length") maxTokens = Math.min(maxTokens * 4, 64_000)
         continue
       }
       const u = body?.usage ?? {}
@@ -75,6 +78,7 @@ export async function chat(opts: SavantOptions, messages: { role: string; conten
         },
         ms: Date.now() - started,
         retried: attempt,
+        finish: body?.choices?.[0]?.finish_reason,
       }
     } finally {
       clearTimeout(timer)

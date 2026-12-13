@@ -17,6 +17,25 @@ This plugin keeps everything instead:
 
 Because the log only grows at the end, the prompt prefix stays the same between calls, so Savant's prompt cache keeps hitting. In the smoke test, recall over 83K tokens of history took 4.2 s with 99.8% of the prompt served from cache.
 
+## Does it need long context? Measured.
+
+25 questions over a 1M-token synthetic coding session, same model (Savant) answering in every arm. Details and caveats are in `EXPERIMENTS.md`.
+
+| | Savant memory (reads everything) | OpenCode compaction | Keyword retrieval (BM25, up to 64K) |
+|---|---|---|---|
+| Things the user said out loud (18 questions) | 18/18 | 18/18 | 14/18 |
+| Things nobody flagged at the time (7 questions) | **7/7** | 2/7 | 4/7 |
+| Total | **25/25** | 20/25 | 18/25 |
+
+The gap is on questions like "list every place the docs the agent wrote contradict what its own tool outputs showed". A summary dropped those details; retrieval found the doc edits but had no keyword path to the tool outputs they contradict. Memory found all five, with citations. A recall over 993K tokens took a median of 5.7 s with the prompt fully cached.
+
+Run it yourself:
+
+```sh
+bun test                                                     # 42 unit tests, no network
+SUBQ_API_KEY=... bun eval/run.ts --suite unflagged --sizes 1m --arms rag,baseline,memory
+```
+
 ## Install
 
 ```sh

@@ -6,7 +6,7 @@ import { setup } from "../src/index"
 import { MARKER } from "../src/store"
 
 // ---- a mock Savant (OpenAI-compatible) server ----
-type Behaviour = { status?: number; statuses?: number[]; emptyFirst?: number; delayMs?: number; text?: (body: any) => string }
+type Behaviour = { status?: number; statuses?: number[]; emptyFirst?: number; emptyFinish?: string; delayMs?: number; text?: (body: any) => string }
 let behaviour: Behaviour = {}
 const requests: any[] = []
 const server = Bun.serve({
@@ -18,7 +18,7 @@ const server = Bun.serve({
     const status = behaviour.statuses?.shift() ?? behaviour.status ?? 200
     if (status !== 200) return new Response("boom", { status })
     if (behaviour.emptyFirst && behaviour.emptyFirst-- > 0)
-      return Response.json({ choices: [{ message: { content: "" }, finish_reason: "length" }], usage: {} })
+      return Response.json({ choices: [{ message: { content: "" }, finish_reason: behaviour.emptyFinish ?? "length" }], usage: {} })
     const text = behaviour.text ? behaviour.text(body) : `ANSWER(${body.messages.at(-1).content.slice(0, 40)})`
     return Response.json({
       choices: [{ message: { content: text } }],
@@ -262,6 +262,15 @@ describe("empty answers", () => {
     const r = await o.tools.memory_recall.execute({ question: "hard one" }, { sessionID: "root", agent: "build" })
     expect(r.content).toBe("the real answer")
     expect(requests.map((x) => x.max_tokens)).toEqual([1000, 4000])
+  })
+
+  test("an empty answer that finished normally (reasoning only) is also retried, with the same room", async () => {
+    const o = fakeOpenCode({ maxOutputTokens: 1000 })
+    await setup(o.ctx)
+    behaviour = { emptyFirst: 1, emptyFinish: "stop", text: () => "second try worked" }
+    const r = await o.tools.memory_recall.execute({ question: "q" }, { sessionID: "root", agent: "build" })
+    expect(r.content).toBe("second try worked")
+    expect(requests.map((x) => x.max_tokens)).toEqual([1000, 1000])
   })
 
   test("still empty after the retry: recall says so instead of returning nothing", async () => {

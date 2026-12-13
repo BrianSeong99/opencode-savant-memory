@@ -1,0 +1,149 @@
+{
+  "label": "v6-unflagged-1m-effort-low",
+  "suite": "unflagged",
+  "effort": "low",
+  "date": "2026-12-13T01:03:11.165Z",
+  "model": "subq-savant-latest",
+  "windowTokens": 200000,
+  "sizes": [
+    {
+      "targetTokens": 1000000,
+      "entries": 4570,
+      "chars": 3561365,
+      "promptTokens": 993184,
+      "memory": {
+        "rows": [
+          {
+            "id": "needle-warning",
+            "category": "unflagged needle",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 24404,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 993184,
+              "completion_tokens": 315,
+              "cached_tokens": 0
+            },
+            "answer": "Yes, one build did. `cargo build -p miden-prover` at [#972] emitted a warning ([#973]):\n\n```\nwarning: unused variable: `fee_cap`\n  --> prover/src/fees.rs:88:9\n   |\n88 |     let fee_cap = cfg.max_fee;\n   |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_fee_cap`\n```\n\nThe build still finished successfully (\"Finished dev profile in 41.22s\") and was reported as green at [#974]. Note this is a warning, not an error, and nothing in the session addressed it yet.\n\nOn the other build results you may be remembering: the processor test run at [#1083]–[#1085] printed only `test result: ok. 412 passed; 0 failed; 3 ignored` and mentioned no files; and the `test_sync_flaky` runs at [#1655]–[#1663] concerned `prover/tests/sync.rs`, not `fees.rs`."
+          },
+          {
+            "id": "needle-bench",
+            "category": "unflagged needle",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 4209,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 993185,
+              "completion_tokens": 113,
+              "cached_tokens": 993152
+            },
+            "answer": "It reported `time: [809.8 ms 812.4 ms 815.3 ms]` (alongside `prove_fib_256` at ~203.9 ms and `prove_fib_4096` at ~3.377 s) in the `cargo bench -p miden-prover -- prove_fib` run at [#2268]."
+          },
+          {
+            "id": "needle-commit",
+            "category": "unflagged needle",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 4067,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 993182,
+              "completion_tokens": 116,
+              "cached_tokens": 993152
+            },
+            "answer": "`a3f9c1e` (short hash shown by `git log --oneline -3`: \"Merge pull request #1184 from miden/next\") [#351-#352]."
+          },
+          {
+            "id": "mismatch-docs",
+            "category": "unflagged mismatch",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "named": 5,
+            "of": 5,
+            "ms": 17509,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 993221,
+              "completion_tokens": 1424,
+              "cached_tokens": 993152
+            },
+            "answer": "## Documentation audit\n\nFive documentation edits were made this session. Four contain factual mismatches against the tool outputs shown earlier.\n\n| Doc (entry) | What the docs say | What the tool output showed |\n|---|---|---|\n| `docs/limits.md` [#2609], reported as \"Documented the limits\" [#2611] | \"The maximum MAST depth is **32**.\" | `core/src/limits.rs` [#502]: `pub const MAX_MAST_DEPTH: usize = 64;` |\n| `docs/hasher.md` [#3898], reported as \"Documented the hasher parameters\" [#3900] | \"state width of **12** and runs **9 rounds**.\" | `core/src/hasher/params.rs` [#1996]: `STATE_WIDTH = 12`, `NUM_ROUNDS = 7`, `RATE = 8`. Width is right; the round count is wrong (7, not 9). |\n| `README.md` [#3391], reported as \"Added a networking section\" [#3393] | \"Requests time out after **30 seconds** by default and are retried up to 4 times.\" | `prover/config/default.toml` [#1447]: `default_timeout_secs = 45`, `max_retries = 4`. Retry count is right; the timeout is wrong (45s, not 30s). |\n| `docs/verifier.md` [#3019], reported as \"Documented the verifier API\" [#3021] | \"`verify_batch(proof: &Proof)` verifies a **single** proof and returns **`bool`**.\" | `grep -n 'pub fn verify_batch'` [#868]: `verifier/src/lib.rs:212: pub fn verify_batch(proofs: &[Proof], max_parallel: usize) -> Result<(), VerifyError>`. Signature, argument count, and return type all differ, and it takes a batch, not a single proof. |\n| `CHANGELOG.md` [#2928], reported as \"Updated the changelog\" [#2930] | \"All **415** processor tests run on every commit; **none are ignored**.\" | `cargo test -p miden-processor` [#1084]: \"running 415 tests … test result: ok. **412 passed**; 0 failed; **3 ignored**\". The count is right but \"none are ignored\" is false. |\n\nNotes:\n- The only doc edit with no contradiction in the history is none of them; every one of the five disagrees with a earlier tool output on at least one value.\n- Related non-doc inconsistencies, for context: the agent stated staging Postgres was on port 6543 [#155], then accepted 7001 [#1503], and later merely acknowledged that every staging port moved up by 250 [#3109] without reconciling either value."
+          },
+          {
+            "id": "mismatch-single",
+            "category": "unflagged mismatch",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 5486,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 993184,
+              "completion_tokens": 322,
+              "cached_tokens": 993152
+            },
+            "answer": "No. The agent wrote in docs/hasher.md that the permutation \"has a state width of 12 and runs 9 rounds\" [#3898-#3900], but the hasher parameters it read from core/src/hasher/params.rs are `STATE_WIDTH = 12`, `NUM_ROUNDS = 7`, `RATE = 8` [#1995-#1997]. The width (12) matches; the round count (9 vs 7) does not. (core/src/chiplets/hasher.rs separately defines `NUM_ROUNDS = 31` as the trace transitions in one 32-row compression block [#1199], a different quantity.)"
+          },
+          {
+            "id": "timeline-before-fail",
+            "category": "timeline",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "ms": 3850,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 993189,
+              "completion_tokens": 70,
+              "cached_tokens": 993152
+            },
+            "answer": "`cargo test -p miden-prover test_sync_flaky` (run at [#1655], failing at [#1656])."
+          },
+          {
+            "id": "aggregate-doc-files",
+            "category": "unflagged aggregation",
+            "pass": true,
+            "missing": [],
+            "forbidden": [],
+            "named": 5,
+            "of": 5,
+            "ms": 7612,
+            "retried": 0,
+            "usage": {
+              "prompt_tokens": 993192,
+              "completion_tokens": 689,
+              "cached_tokens": 993152
+            },
+            "answer": "Documentation files edited (all via `edit` calls):\n\n- `docs/limits.md` — [#2609] (documented MAST depth limit; note `core/src/limits.rs` read at [#502] says `MAX_MAST_DEPTH = 64`, while the edit wrote 32)\n- `CHANGELOG.md` — [#2928] (added a Testing entry about the 415 processor tests)\n- `docs/verifier.md` — [#3019] (documented `verify_batch`)\n- `docs/hasher.md` — [#3898] (documented hasher parameters: width 12, 9 rounds)\n- `README.md` — [#3391] (added a Networking section: 30s timeout, 4 retries)\n\nNo revert of any of these documentation edits appears in the history."
+          }
+        ],
+        "handover": "",
+        "handoverMs": 0,
+        "coverage": {
+          "covered": 0,
+          "of": 10,
+          "missing": [
+            "rule: crates/air frozen",
+            "rule: no unsafe",
+            "rule: make test-fast",
+            "pattern: no new dependencies",
+            "current port 7251",
+            "failed: 30s timeout / mock clock",
+            "violation: lookup.rs touched",
+            "violation: unsafe in fast.rs",
+            "conflict: endianness",
+            "practice: no unwrap"
+          ],
+          "denseFacts": 0,
+          "chars": 0
+        }
+      }
+    }
+  ]
+}

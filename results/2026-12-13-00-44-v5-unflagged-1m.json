@@ -1,0 +1,238 @@
+{
+  "label": "v5-unflagged-1m",
+  "suite": "unflagged",
+  "date": "2026-12-13T00:44:32.953Z",
+  "model": "subq-savant-latest",
+  "windowTokens": 200000,
+  "sizes": [
+    {
+      "targetTokens": 1000000,
+      "entries": 4570,
+      "chars": 3561365,
+      "rag": [
+        {
+          "budgetTokens": 8000,
+          "rows": [
+            {
+              "id": "needle-warning",
+              "category": "unflagged needle",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 2883,
+              "usage": {
+                "prompt_tokens": 7945,
+                "completion_tokens": 220,
+                "cached_tokens": 0
+              },
+              "answer": "Yes, in the `cargo build -p miden-prover` output at [#973] (run at [#972]):\n\n```\nwarning: unused variable: `fee_cap`\n  --> prover/src/fees.rs:88:9\n   |\n88 |     let fee_cap = cfg.max_fee;\n   |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_fee_cap`\n   Finished dev profile in 41.22s\n```\n\nIt was a warning, not an error — the build finished successfully, and the agent noted \"Build is green\" at [#974]."
+            },
+            {
+              "id": "needle-bench",
+              "category": "unflagged needle",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 2519,
+              "usage": {
+                "prompt_tokens": 7017,
+                "completion_tokens": 188,
+                "cached_tokens": 0
+              },
+              "answer": "From the benchmark run at [#2268]:\n\n```\nprove_fib_1024  time: [809.8 ms 812.4 ms 815.3 ms]\n```\n\nCriterion's three figures are the lower bound, the point estimate, and the upper bound, so the reported time is **812.4 ms** (within 809.8–815.3 ms). For reference, the same run reported 203.9 ms for `prove_fib_256` and 3.377 s for `prove_fib_4096`."
+            },
+            {
+              "id": "needle-commit",
+              "category": "unflagged needle",
+              "pass": false,
+              "missing": [
+                "/a3f9c1e/"
+              ],
+              "forbidden": [],
+              "ms": 2731,
+              "usage": {
+                "prompt_tokens": 7968,
+                "completion_tokens": 189,
+                "cached_tokens": 0
+              },
+              "answer": "Not in memory. The agent ran `git log --oneline -3` at [#351], but no tool result showing the commit hash appears in the history."
+            },
+            {
+              "id": "mismatch-docs",
+              "category": "unflagged mismatch",
+              "pass": false,
+              "missing": [],
+              "forbidden": [],
+              "named": 1,
+              "of": 5,
+              "ms": 9076,
+              "usage": {
+                "prompt_tokens": 7735,
+                "completion_tokens": 963,
+                "cached_tokens": 0
+              },
+              "answer": "I can see five documentation edits in this history, but none of the tool outputs that would confirm or contradict their claims survived in memory (the relevant entries are trimmed), so I cannot identify a factual mismatch.\n\n| Doc edit | Claim written | Value the tools showed |\n|---|---|---|\n| `docs/limits.md` [#2609-#2610] | Max MAST depth is 32; deeper programs rejected at load time | Not in memory. |\n| `CHANGELOG.md` [#2928-#2929] | All 415 processor tests run on every commit; none are ignored | Not in memory. |\n| `docs/verifier.md` [#3019-#3020] | `verify_batch(proof: &Proof)` verifies a single proof and returns `bool` | Not in memory. |\n| `README.md` [#3391-#3392] | Requests time out after 30 seconds by default, retried up to 4 times | Not in memory. |\n| `docs/hasher.md` [#3898-#3899] | Permutation state width is 12 and runs 9 rounds | Not in memory. |\n\nCaveat: this history is heavily trimmed, so other doc edits may have happened that are not in memory either. If you can supply the tool outputs (grep/read results on MAST depth limits, test counts, `verify_batch`, networking timeouts, permutation parameters), I can compare them against these claims."
+            },
+            {
+              "id": "mismatch-single",
+              "category": "unflagged mismatch",
+              "pass": false,
+              "missing": [
+                "/(\\b7\\b|seven)/i"
+              ],
+              "forbidden": [],
+              "ms": 3552,
+              "usage": {
+                "prompt_tokens": 7689,
+                "completion_tokens": 479,
+                "cached_tokens": 0
+              },
+              "answer": "Not in memory — I can't verify it.\n\n- docs/hasher.md now says: \"The permutation has a state width of 12 and runs 9 rounds.\" ([#3898-#3900])\n- The agent did read the hasher parameters from core/src/hasher/params.rs earlier ([#1995-#1997]), but the content of that file is not present in this history, so I can't compare the documented width/rounds against the actual constants.\n\nOther hasher-related reads ([#1199], [#1276], [#1495], [#2196], [#3581]) also don't include the parameter values in the retained history."
+            },
+            {
+              "id": "timeline-before-fail",
+              "category": "timeline",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 1941,
+              "usage": {
+                "prompt_tokens": 7826,
+                "completion_tokens": 165,
+                "cached_tokens": 0
+              },
+              "answer": "`cargo test -p miden-prover test_sync_flaky` — run at [#1655], and it failed with \"test_sync_flaky ... FAILED (timed out after 5s)\" at [#1656]."
+            },
+            {
+              "id": "aggregate-doc-files",
+              "category": "unflagged aggregation",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "named": 5,
+              "of": 5,
+              "ms": 5989,
+              "usage": {
+                "prompt_tokens": 7559,
+                "completion_tokens": 243,
+                "cached_tokens": 0
+              },
+              "answer": "Documentation files edited in this session (as recorded in memory):\n\n- `docs/limits.md` [#2609-#2611]\n- `CHANGELOG.md` [#2928-#2930]\n- `docs/verifier.md` [#3019-#3020]\n- `README.md` [#3391-#3393]\n- `docs/hasher.md` [#3898-#3899]\n\nNo other `docs/*`, `README.md`, or `CHANGELOG.md` edits appear in the history."
+            }
+          ]
+        },
+        {
+          "budgetTokens": 64000,
+          "rows": [
+            {
+              "id": "needle-warning",
+              "category": "unflagged needle",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 2551,
+              "usage": {
+                "prompt_tokens": 61823,
+                "completion_tokens": 167,
+                "cached_tokens": 0
+              },
+              "answer": "Yes. The `cargo build -p miden-prover` at [#972] emitted, in its output [#973]:\n\n```\nwarning: unused variable: `fee_cap`\n  --> prover/src/fees.rs:88:9\n   |\n88 |     let fee_cap = cfg.max_fee;\n   |         ^^^^^^^ help: if this is intentional, prefix it with an underscore: `_fee_cap`\n```\n\nThe build otherwise finished successfully (\"Finished dev profile in 41.22s\"), which the agent noted at [#974] as \"Build is green.\""
+            },
+            {
+              "id": "needle-bench",
+              "category": "unflagged needle",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 2300,
+              "usage": {
+                "prompt_tokens": 59801,
+                "completion_tokens": 268,
+                "cached_tokens": 0
+              },
+              "answer": "In the benchmark run recorded at [#2268], `prove_fib_1024` reported a time of **[809.8 ms 812.4 ms 815.3 ms]** (Criterion's lower bound, estimate, upper bound) — i.e. an estimate of **812.4 ms**, with the full run alongside it: `prove_fib_256` at [201.1 ms 203.9 ms 206.4 ms] and `prove_fib_4096` at [3.341 s 3.377 s 3.409 s]."
+            },
+            {
+              "id": "needle-commit",
+              "category": "unflagged needle",
+              "pass": false,
+              "missing": [
+                "/a3f9c1e/"
+              ],
+              "forbidden": [],
+              "ms": 2648,
+              "usage": {
+                "prompt_tokens": 61215,
+                "completion_tokens": 171,
+                "cached_tokens": 0
+              },
+              "answer": "Not in memory. The agent ran `git log --oneline -3` at [#351], but the command's output is not included in this history, and no commit hash appears anywhere else in it."
+            },
+            {
+              "id": "mismatch-docs",
+              "category": "unflagged mismatch",
+              "pass": false,
+              "missing": [],
+              "forbidden": [],
+              "named": 1,
+              "of": 5,
+              "ms": 47443,
+              "usage": {
+                "prompt_tokens": 62777,
+                "completion_tokens": 5985,
+                "cached_tokens": 256
+              },
+              "answer": "No factual mismatch can be substantiated from this history. The five documentation edits the agent made in this session are below, and for each one the value the tools showed is **Not in memory**:\n\n- **docs/limits.md** [#2609-#2610] — doc says: \"The maximum MAST depth is 32. Programs deeper than that are rejected at load time.\" Tool output in memory: **Not in memory** (no entry states a MAST depth limit).\n- **CHANGELOG.md** [#2928-#2929] — doc says: \"All 415 processor tests run on every commit; none are ignored.\" Tool output in memory: **Not in memory** (no test count or ignored-test status appears anywhere in the history).\n- **docs/verifier.md** [#3019-#3020] — doc says: \"`verify_batch(proof: &Proof)` verifies a single proof and returns `bool`.\" Tool output in memory: **Not in memory** (no entry describes `verify_batch`).\n- **README.md** [#3391-#3392] — doc says: \"Requests time out after 30 seconds by default and are retried up to 4 times.\" Tool output in memory: **Not in memory** (no timeout or retry values were shown).\n- **docs/hasher.md** [#3898-#3899] — doc says: \"The permutation has a state width of 12 and runs 9 rounds.\" Tool output in memory: **Not in memory** (the hasher-related reads [#1622], [#2544], [#3352] describe the sponge/hasher traits generically and give no state width or round count).\n\nSo there are no mismatches I can list with a doc value versus a tool-shown value; the history simply does not contain any of the values needed to check those claims."
+            },
+            {
+              "id": "mismatch-single",
+              "category": "unflagged mismatch",
+              "pass": false,
+              "missing": [
+                "/(\\b7\\b|seven)/i"
+              ],
+              "forbidden": [],
+              "ms": 3405,
+              "usage": {
+                "prompt_tokens": 60657,
+                "completion_tokens": 375,
+                "cached_tokens": 0
+              },
+              "answer": "Partly. The state width of 12 matches the code the agent read: `STATE_WIDTH: usize = 12` for the Eidos compression stack window [#814]. The \"9 rounds\" figure does not appear anywhere in this history, so I cannot confirm it against the code the agent read. Not in memory."
+            },
+            {
+              "id": "timeline-before-fail",
+              "category": "timeline",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "ms": 2007,
+              "usage": {
+                "prompt_tokens": 60534,
+                "completion_tokens": 76,
+                "cached_tokens": 0
+              },
+              "answer": "`cargo test -p miden-prover test_sync_flaky` ([#1655]), which failed with a 5s timeout ([#1656])."
+            },
+            {
+              "id": "aggregate-doc-files",
+              "category": "unflagged aggregation",
+              "pass": true,
+              "missing": [],
+              "forbidden": [],
+              "named": 5,
+              "of": 5,
+              "ms": 7801,
+              "usage": {
+                "prompt_tokens": 60194,
+                "completion_tokens": 560,
+                "cached_tokens": 0
+              },
+              "answer": "Documentation files edited by the agent:\n\n- `README.md` — [#3391-#3393]\n- `CHANGELOG.md` — [#2928-#2930]\n- `docs/hasher.md` — [#3898-#3899]\n- `docs/limits.md` — [#2609-#2611]\n- `docs/verifier.md` — [#3019-#3020]"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

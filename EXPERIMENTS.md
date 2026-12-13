@@ -56,3 +56,48 @@ Suite: `eval/scenario-hard.ts`, 18 questions over a 1M-token history (4,534 entr
 - The memory hand-over is slower: 142 s for one hand-over over 1M tokens vs about 42 s per normal compaction.
 
 **Next:** test what a summary cannot keep by construction: details nobody flagged at the time (`eval/scenario-unflagged.ts`).
+
+## 4. Unflagged suite at 1M tokens: the result that separates the approaches (2026-12-12)
+
+Suite: `eval/scenario-unflagged.ts`, 7 questions about things nobody pointed out when they happened, on the same busy 1M-token history (4,570 entries):
+- three needles buried in tool output (a build warning, a benchmark number, a commit hash);
+- five silent mismatches, where the agent later wrote docs that contradict a tool output it saw earlier (asked as one "list every mismatch" audit, plus one targeted check);
+- a timeline question and a list-every-doc-file question.
+
+| Arm | Score | What failed |
+|---|---|---|
+| **memory** (Savant reads 993,184 tokens) | **7/7** | nothing. Found all 5 doc-vs-code mismatches, each with both entry citations. |
+| baseline (OpenCode compaction, 6 rounds) | 2/7 | 2 of 3 needles, both mismatch questions, the timeline question. Its answer: the checkpoint "does not contain the text the agent wrote into those files, nor the tool outputs". |
+| retrieval (BM25, 8K budget) | 4/7 | commit-hash needle, both mismatch questions |
+| retrieval (BM25, 64K budget) | 4/7 | same three. It found the doc edits by keyword but not the tool outputs they contradict: "Tool output in memory: Not in memory". |
+
+Memory latency: median 5.7 s per question, 3.7-26 s range, 100% warm-cache hits.
+
+**Hard + unflagged combined (25 questions, 1M tokens):** memory 25/25, OpenCode compaction 20/25, keyword retrieval 18/25.
+
+**Reading:**
+- A summary keeps what looked important when it was written. Retrieval finds what shares words with the question. Neither can answer a question that needs two unflagged, unrelated-looking entries side by side. Reading everything can.
+- This is the contest's first criterion (a result "a short-context model with retrieval couldn't match"), measured.
+
+**Limits of this evidence:**
+- Synthetic history, one seed, one run per arm; model answers vary run to run. Scoring is by regex, spot-checked by hand.
+- The retrieval baseline is simple: single-shot BM25 over log entries. A tuned multi-step retriever would likely recover the needles. It would still have no keyword path to a contradiction nobody knows about.
+- This measures answering questions from memory, not whether an agent finishes a real task better. That end-to-end run is still to do.
+- Another empty-answer mode showed up (finish reason `stop`, reasoning only). The client now retries any empty answer once; test added (42 total).
+
+## 5. Optimization attempt: low reasoning effort (2026-12-12)
+
+Change: `reasoning_effort: "low"` on recall (now possible through the `extra` option).
+
+| Setting | Unflagged suite | Median latency |
+|---|---|---|
+| default | 7/7 | 5.7 s |
+| low | 7/7 | 5.5 s |
+
+**Result: no measurable gain.** Latency is dominated by reading the 1M-token prompt, not by reasoning. Kept the default.
+
+## Open issues
+
+- **Hand-over speed:** 142 s over 1M tokens vs about 42 s for a normal compaction. Ideas: write the hand-over in the background before the window fills (OpenCode does this for its own summaries), or update the previous hand-over instead of rewriting it.
+- **Swarm:** in the smoke test only the main agent used `memory_post`, and one recall after a compaction got no cache hit (0 of 97K tokens). Needs a targeted test.
+- **Cache lifetime is unknown.** Hits were 100% for calls seconds apart; a call a few minutes later with a changed request parameter was cold.
