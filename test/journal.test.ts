@@ -141,7 +141,7 @@ describe("store on a shared file", () => {
     store.add(msg("sub says hi"), "ses_child_abc123", "general", clip)
     const all = store.render(store.since(0), { labelMain: true })
     expect(all.text).toContain("[#1] USER (main agent)")
-    expect(all.text).toContain("[#2] USER (general abc123)")
+    expect(all.text).toContain("[#2] INSTRUCTIONS TO (general abc123)")
     const tight = store.render(store.since(0), { labelMain: true, maxChars: 45 })
     expect(tight.omitted).toBe(1)
     expect(tight.text).not.toContain("main says hi")

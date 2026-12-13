@@ -11,6 +11,7 @@ import {
   FEED_HEADER,
   GUARD_INSTRUCTIONS,
   HANDOVER_QUESTION,
+  IDENTITY_FOOTER,
   MEMORY_INSTRUCTIONS,
   NOTES_INSTRUCTIONS,
   SHARED_INSTRUCTIONS,
@@ -150,10 +151,11 @@ export async function setup(ctx: any) {
     events(root, { type: "agent", session: sessionID, agent, swarm: options.swarm, catchup: how, feed: shared ? budget.feed : undefined, window: windows.get(`${event.model?.providerID ?? ""}/${event.model?.id ?? event.model?.modelID}`) })
     if (others.length === 0 || how === "none") return feed.start(sessionID, upTo)
 
+    const footer = IDENTITY_FOOTER(agent, sessionID.slice(-6))
     const raw = (maxChars: number) => {
       const visible = budget.feed === "actions" ? others.filter((e) => e.role !== "tool") : others
       const { text, omitted } = store.render(visible, { maxChars, labelMain: true })
-      feed.deliver(sessionID, "", upTo, "catchup", `${CATCHUP_HEADER(FEED_TAG)}${omittedNote(omitted)}\n\n${text}`)
+      feed.deliver(sessionID, "", upTo, "catchup", `${CATCHUP_HEADER(FEED_TAG)}${omittedNote(omitted)}\n\n${text}\n${footer}`)
       events(root, { type: "catchup", session: sessionID, agent, entries: visible.length - omitted, omitted, chars: text.length })
     }
     if (how === "full") return raw(budget.catchupMaxChars)
@@ -163,7 +165,7 @@ export async function setup(ctx: any) {
       try {
         const answer = await askSavant({ ...savant, timeoutMs: options.briefingTimeoutMs }, history.text, BRIEFING_QUESTION(agent, userText(event.messages)))
         events(root, { type: "briefing", session: sessionID, agent, entries: history.total, ms: answer.ms, usage: answer.usage })
-        if (answer.text) return feed.deliver(sessionID, "", upTo, "briefing", `${BRIEFING_HEADER(FEED_TAG)} (${history.total} entries)\n\n${answer.text}`)
+        if (answer.text) return feed.deliver(sessionID, "", upTo, "briefing", `${BRIEFING_HEADER(FEED_TAG)} (${history.total} entries)\n\n${answer.text}\n\n${footer}`)
       } catch (error) {
         events(root, { type: "briefing-error", session: sessionID, agent, error: String(error).slice(0, 500) })
       }

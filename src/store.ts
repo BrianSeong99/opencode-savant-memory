@@ -181,9 +181,21 @@ export class MemoryStore {
   }
 
   private block(e: Entry, labelMain: boolean): string {
-    const who =
-      e.role === "user" ? "USER" : e.role === "assistant" ? "AGENT" : e.role === "note" ? "NOTE" : e.role === "intent" ? "WRITING" : "TOOL"
     const isMain = e.session === this.root
+    // What a subagent receives in the "user" role is its task from another agent, not the human. Labelling it as the
+    // user's words made other agents who read the log take that task for their own.
+    const who =
+      e.role === "user"
+        ? isMain
+          ? "USER"
+          : "INSTRUCTIONS TO"
+        : e.role === "assistant"
+          ? "AGENT"
+          : e.role === "note"
+            ? "NOTE"
+            : e.role === "intent"
+              ? "WRITING"
+              : "TOOL"
     const where = isMain
       ? labelMain
         ? " (main agent)"

@@ -1,0 +1,43 @@
+{
+  "label": "smoke",
+  "model": "subq/subq-savant-1.4",
+  "arms": [
+    "shared"
+  ],
+  "repeats": 1,
+  "when": "2026-12-13T02:52:20.556Z",
+  "summary": {
+    "shared": {
+      "pass": 1,
+      "total": 1,
+      "valid": 1,
+      "validPass": 1
+    }
+  },
+  "results": [
+    {
+      "task": "codec",
+      "arm": "shared",
+      "rep": 1,
+      "pass": true,
+      "seconds": 63,
+      "timedOut": false,
+      "exit": 0,
+      "subagents": 2,
+      "spawned": 2,
+      "overlapSeconds": 44,
+      "mainWrote": 0,
+      "entries": 41,
+      "intents": 3,
+      "notes": 3,
+      "feeds": 11,
+      "catchups": 2,
+      "briefings": 0,
+      "refused": 0,
+      "recalls": 0,
+      "errors": [],
+      "checkOutput": "ok",
+      "dir": "/home/claude/swarm-runs/smoke/codec-shared-1"
+    }
+  ]
+}

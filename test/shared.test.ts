@@ -12,7 +12,7 @@ beforeEach(() => {
   for (const name of ENV) delete process.env[name]
 })
 
-const family = { a: "root", b: "root" }
+const family = { a: "root", b: "root", ses_aaaaaa: "root", ses_bbbbbb: "root" }
 const start = async (options: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) => {
   const o = fakeOpenCode(savant.url, { parents: family, models: MODELS, options: { swarm: "shared", ...options }, ...extra })
   await setup(o.ctx)
@@ -173,9 +173,28 @@ describe("shared log: how a subagent starts", () => {
     await o.hooks.context(b)
     const ta = textOf(a.messages[0])
     const tb = textOf(b.messages[0])
-    // b's catch-up is a's catch-up plus a's task at the end, so the provider can reuse a's cached prefix.
-    expect(tb.startsWith(ta)).toBe(true)
+    // b's catch-up repeats a's record word for word and then goes on (a's task, then b's own closing line),
+    // so the provider can reuse the prefix it cached for a.
+    const record = ta.slice(0, ta.indexOf("End of the record."))
+    expect(record.length).toBeGreaterThan(600)
+    expect(tb.startsWith(record)).toBe(true)
     expect(JSON.stringify(a.system)).toBe(JSON.stringify(b.system))
+  })
+
+  test("another agent's task is marked as theirs, and the catch-up ends by naming the reader and its own task", async () => {
+    // Found in a live run: an agent shown a sibling's prompt as "USER ... Create encoder.py" did the sibling's job.
+    const o = await start()
+    await o.hooks.context(contextEvent("root", [user("coordinate the two")]))
+    await o.hooks.context(contextEvent("ses_aaaaaa", [user("Create encoder.py")], "general"))
+    const o2parents = o // same plugin instance; a second child of the same root
+    const first = contextEvent("ses_bbbbbb", [user("Create decoder.py")], "general")
+    await o2parents.hooks.context(first)
+    const block = textOf(first.messages[0])
+    expect(block).toContain("INSTRUCTIONS TO (general aaaaaa)\nCreate encoder.py")
+    expect(block).not.toContain("USER (general")
+    expect(block.trimEnd()).toEndWith('In the shared log you are "general bbbbbb". Anything marked INSTRUCTIONS TO another agent is that agent\'s job, not yours. Your own task is the next message: do that task and only that task.')
+    expect(textOf(first.messages[1])).toBe("Create decoder.py")
+    expect(first.system[0].text).toContain("Do only your own task")
   })
 
   test("with a short window it gets Savant's briefing instead", async () => {
