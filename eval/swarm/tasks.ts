@@ -15,8 +15,10 @@ export interface SwarmTask {
   prompts?: string[]
   /** Left out of the default run; name it with --tasks to run it. */
   big?: boolean
+  /** Folders copied into the run folder before the agents start (destination -> absolute source). */
+  dirs?: Record<string, string>
   /** Written into the folder only after the agents have stopped, then run. Exit code 0 means the halves fit. */
-  check: { file: string; content: string; command: string }
+  check: { file: string; content: string; command: string; dirs?: Record<string, string> }
 }
 
 const peer = (file: string, what: string) => `Another agent is writing \`${file}\` (${what}) at the same time as you. Do not write that file yourself.`

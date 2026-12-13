@@ -11,11 +11,13 @@
  *   shared    every agent also sees the others' work as it happens, and writes are announced
  */
 import { spawn } from "node:child_process"
-import { existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs"
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { Database } from "bun:sqlite"
 import { DESK } from "./desk"
+import { REGISTRY } from "./registry"
+import { RESEARCH } from "./research"
 import { SHOP } from "./shop"
 import { COORDINATOR, TASKS, type SwarmTask } from "./tasks"
 
@@ -89,13 +91,21 @@ function usage(dir: string) {
     const rows = db
       .query("select cost, tokens_input, tokens_output, tokens_reasoning, tokens_cache_read from session_v2 where directory = ?")
       .all(dir) as any[]
-    db.close()
     const sum = (key: string) => rows.reduce((total, row) => total + (row[key] ?? 0), 0)
+    // The largest single request any agent made: how much it had to hold in view at once.
+    let peak = 0
+    for (const message of db.query("select m.data as data from session_message m join session_v2 s on s.id = m.session_id where s.directory = ? and m.type = 'assistant'").all(dir) as any[]) {
+      try {
+        const tokens = JSON.parse(message.data).tokens
+        peak = Math.max(peak, (tokens?.input ?? 0) + (tokens?.cache?.read ?? 0))
+      } catch {}
+    }
     const fresh = sum("tokens_input")
     const cached = sum("tokens_cache_read")
-    return { sessions: rows.length, inputFresh: fresh, inputCached: cached, cachedShare: fresh + cached ? Number((cached / (fresh + cached)).toFixed(3)) : 0, output: sum("tokens_output") + sum("tokens_reasoning"), cost: Number(sum("cost").toFixed(5)) }
+    db.close()
+    return { sessions: rows.length, peakContext: peak, inputFresh: fresh, inputCached: cached, cachedShare: fresh + cached ? Number((cached / (fresh + cached)).toFixed(3)) : 0, output: sum("tokens_output") + sum("tokens_reasoning"), cost: Number(sum("cost").toFixed(5)) }
   } catch (error) {
-    return { sessions: 0, inputFresh: 0, inputCached: 0, cachedShare: 0, output: 0, cost: 0, error: String(error).slice(0, 120) }
+    return { sessions: 0, peakContext: 0, inputFresh: 0, inputCached: 0, cachedShare: 0, output: 0, cost: 0, error: String(error).slice(0, 120) }
   }
 }
 
@@ -106,6 +116,7 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
     mkdirSync(path.dirname(path.join(dir, name)), { recursive: true })
     writeFileSync(path.join(dir, name), content)
   }
+  for (const [dest, from] of Object.entries(task.dirs ?? {})) cpSync(from, path.join(dir, dest), { recursive: true })
   writeFileSync(path.join(dir, ".gitignore"), ".opencode/\n")
   symlinkSync(repo, path.join(dir, ".opencode", "plugins", "savant-memory"))
   await sh("git", ["init", "-q"], { cwd: dir, timeoutMs: 20_000 })
@@ -122,6 +133,7 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
   writeFileSync(path.join(dir, ".opencode", "run.err"), run.stderr)
 
   // The check goes in only now, so neither agent could have read it.
+  for (const [dest, from] of Object.entries(task.check.dirs ?? {})) cpSync(from, path.join(dir, dest), { recursive: true })
   writeFileSync(path.join(dir, task.check.file), task.check.content)
   const [command, ...rest] = task.check.command.split(" ")
   const check = await sh(command, rest, { cwd: dir, timeoutMs: 90_000 })
@@ -178,7 +190,7 @@ async function runOne(task: SwarmTask, arm: string, rep: number) {
   return result
 }
 
-const tasks = [...TASKS, SHOP, DESK].filter((t) => (wanted ? wanted.includes(t.id) : !t.big))
+const tasks = [...TASKS, SHOP, DESK, REGISTRY, RESEARCH].filter((t) => (wanted ? wanted.includes(t.id) : !t.big))
 const queue: (() => Promise<any>)[] = []
 for (let rep = 1; rep <= repeats; rep++) for (const task of tasks) for (const arm of arms) queue.push(() => runOne(task, arm, rep))
 // --shuffle <seed>: run in a fixed random order, so no mode always goes first.

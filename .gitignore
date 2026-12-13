@@ -2,3 +2,4 @@ node_modules
 results/*.tmp
 *.tgz
 .opencode/savant-memory/
+eval/research/corpus/
