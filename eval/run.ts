@@ -20,6 +20,7 @@ import { askSavant, chat, type SavantOptions } from "../src/savant"
 import { HANDOVER_QUESTION } from "../src/prompts"
 import { filler, plants, type Probe } from "./scenario"
 import { denseFacts, plantsHard } from "./scenario-hard"
+import { plantsUnflagged } from "./scenario-unflagged"
 import { FIRST, UPDATE } from "./opencode-prompts"
 
 const arg = (name: string, def?: string) => {
@@ -62,7 +63,7 @@ function score(p: Probe, answer: string) {
 function buildHistory(targetTokens: number, seed = 7) {
   const dir = mkdtempSync(path.join(tmpdir(), "savant-eval-"))
   const store = new MemoryStore(dir, "root")
-  const planted: any = suite === "hard" ? plantsHard() : plants()
+  const planted: any = suite === "hard" ? plantsHard() : suite === "unflagged" ? plantsUnflagged() : plants()
   const { steps, probes } = planted
   const pending = [...steps].sort((a, b) => a.at - b.at)
   const next = filler(process.env.CORPUS ?? "/home/claude/corpus/miden-vm", seed)()
@@ -98,6 +99,7 @@ async function ask(arm: string, context: string, probes: Probe[]) {
 
 async function memoryArm(history: string, probes: Probe[]) {
   const rows = await ask("memory", history, probes)
+  if (process.argv.includes("--no-handover")) return { rows, handover: "", handoverMs: 0, handoverUsage: undefined }
   const h = await askSavant({ ...savant, maxOutputTokens: 32_000 }, history, HANDOVER_QUESTION("build"))
   return { rows, handover: h.text, handoverMs: h.ms, handoverUsage: h.usage }
 }
