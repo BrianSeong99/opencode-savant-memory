@@ -165,6 +165,29 @@ On a reading task (five agents over four versions of a documentation set, every 
 
 On the two-agent tasks the difference in passes is one run, so it shows nothing. Agents in one folder mostly find each other's files and follow them. What shared mode saves is the time they spend doing that. Where it should matter most is work that cannot be planned first, because what one agent needs is something another finds out halfway through. For now shared mode is opt-in.
 
+## A second experiment: what four medical traditions saw
+
+`eval/medmap/` uses Savant directly, without the plugin, on a corpus far bigger than its window. It asks which illnesses classical physicians in China, Korea, India and the Greco-Roman world described in the same way, judged only by what they observed.
+
+- **Corpus:** 21 classical medical books, 11.4M tokens by Savant's own count, 2.7 times its 4M window. All public domain; `fetch_corpus.py` lists every source.
+- **Reading:** Savant read the corpus in 680 parts and wrote one card per illness: the observed features in plain English, an exact quote, and any book the passage cites. 13,573 cards survived the checks; 435 were dropped because their quote was not in the book word for word, 113 because they used a modern disease name.
+- **Matching:** every matching request held all 13,573 cards (about 0.5M tokens) with the illness names removed, and found partners for 80 cards at a time. A match counts only if each card shares three observations that fewer than 2% of all cards have.
+- **Rules first:** `RULES.md` was committed before any run; every later change is listed at its end with the reason.
+
+| | result |
+|---|---|
+| Descriptions with a match, in a sample of 1,063 | 80 |
+| The same, with observations shuffled between cards | 2 |
+| Known pairings found with names hidden | 4 of 10 (epilepsy, leprosy, diabetes, dropsy) |
+| False alarms on the control (smallpox in the Hippocratic writings) | 0 |
+| Korea–China matches where the Korean book cites the Chinese one | 129 of 141 |
+| China–Greece matches, no known contact | 43 |
+| Cost | about $8 |
+
+Three examples, checked by hand against the books: the Hippocratic writings (c. 400 BC) and Sun Simiao's *Qianjin yaofang* (652 AD) both say the jaw slips out when the mouth is opened too wide and keeps it from closing, and both put it back by taking the chin in the fingers. Aretaeus (c. 150 AD) and the *Qianjin yifang* (682 AD) both describe leprosy destroying the nose and taking fingers. All four traditions describe a falling sickness with foam at the mouth after which the patient comes back to himself.
+
+Limits: one run; the matcher missed six of the ten known pairings (malaria, jaundice, tetanus, the cholera-like illness, goitre, consumption); only 284 of 4,183 non-Chinese cards found a partner; "no known contact" means none we know of, not proof of independence. This is a study of old texts, not medical advice. Results are in `results/medmap-1/` and the replay is `viz/medmap.html`.
+
 ## Development
 
 ```sh

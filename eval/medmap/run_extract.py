@@ -8,7 +8,13 @@ NAME = sys.argv[1] if len(sys.argv) > 1 else "full"
 D = os.path.join("runs", NAME); os.makedirs(os.path.join(D, "cards"), exist_ok=True)
 rows = list(csv.DictReader(open("corpus/MANIFEST.csv")))
 order = {"korea": 0, "greece": 1, "india": 2, "china": 3}
-rows.sort(key=lambda r: (order[r["tradition"]], r["file"]))
+# within China, books that describe illnesses first; the two big prescription collections last
+CN = ["zhubingyuanhoulun", "suwen", "lingshu", "shanghanlun", "jinkui", "maijing", "zhouhoufang", "zhenjiujiayijing",
+      "qianjinyaofang", "qianjinyifang", "waitaimiyao", "taipingshenghuifang", "shengjizonglu"]
+def work(r):
+    w = r["file"].split("/")[1].rsplit(".", 2)[0]
+    return CN.index(w) if w in CN else 0
+rows.sort(key=lambda r: (order[r["tradition"]], work(r), r["file"]))
 def one(r):
     p = r["file"]; base = os.path.join(D, "cards", p.replace("/", "__"))
     if os.path.exists(base + ".done"): return

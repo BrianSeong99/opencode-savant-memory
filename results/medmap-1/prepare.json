@@ -1,0 +1,14 @@
+{
+ "kept": {
+  "china": 9390,
+  "greece": 1213,
+  "india": 2068,
+  "korea": 902
+ },
+ "dropped": {
+  "quote not found": 435,
+  "banned term": 113,
+  "no features": 71,
+  "bad file": 1
+ }
+}

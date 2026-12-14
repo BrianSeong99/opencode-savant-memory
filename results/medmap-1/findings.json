@@ -1,0 +1,23 @@
+[
+ {"group": 18, "cards": ["nmhhy8", "vc9p3z", "zz5pxe"],
+  "headline": "FALLS SUDDENLY, FOAMS AT THE MOUTH, THEN COMES BACK TO HIMSELF.",
+  "books": {"vc9p3z": "CHARAKA SAMHITA"}, "dates": {"vc9p3z": "C. 100 AD"},
+  "names": {"nmhhy8": "morbus comitialis", "vc9p3z": "apasmāra", "zz5pxe": "癫"},
+  "en": {"zz5pxe": "When an attack comes, the patient lies on the ground, spits foam and knows nothing. If forced up and acting wild, or soiling himself, it is hard to cure."},
+  "shared": ["FALLS SUDDENLY TO THE GROUND", "FOAM OR FROTH AT THE MOUTH", "LOSES AWARENESS, THEN COMES BACK TO HIMSELF"],
+  "label": "FOUND IN ALL FOUR TRADITIONS", "note": "KOREA'S DONGUIBOGAM TOO"},
+ {"group": 46, "cards": ["kcyhya", "hkdnyv"],
+  "headline": "THE JAW SLIPS OUT WHEN THE MOUTH IS OPENED TOO WIDE.",
+  "quotes": {"kcyhya": "the bone is never dislocated unless it slip while the mouth is opened wide. It slips, however, the more readily from its ligaments being oblique, supple, and of a yielding nature. The symptoms are : the lower jaw protrudes"},
+  "names": {"kcyhya": "dislocation of the jaw", "hkdnyv": "失欠颊车蹉"},
+  "en": {"hkdnyv": "For a jaw slipped out from yawning, gaping and unable to close: one person pulls the chin with his fingers and pushes it gradually, and it goes back in."},
+  "shared": ["THE JAW IS OUT OF PLACE", "THE MOUTH CANNOT BE SHUT", "IT HAPPENS WHEN THE MOUTH IS OPENED WIDE, AS IN YAWNING"],
+  "label": "NO KNOWN CONTACT", "note": "BOTH PUT IT BACK WITH FINGERS ON THE CHIN"},
+ {"group": 16, "cards": ["t9d3nr", "p35shn"],
+  "headline": "THE NOSE COLLAPSES. FINGERS AND LIMBS ARE LOST.",
+  "quotes": {"t9d3nr": "Sometimes, too, certain of the members of the patient will die, so as to drop off, such as the nose, the fingers, the feet, the privy parts, and the whole hands"},
+  "names": {"t9d3nr": "elephantiasis", "p35shn": "癞病"},
+  "en": {"p35shn": "If it eats the liver, the eyebrows and lashes fall out; if the heart, sores cover the body; if the lungs, the bridge of the nose collapses and flesh grows inside the nose."},
+  "shared": ["THE NOSE IS DESTROYED", "FINGERS OR LIMBS ARE LOST", "ULCERS OR SORES OVER THE BODY"],
+  "label": "NO KNOWN CONTACT", "note": "ABOUT 500 YEARS APART"}
+]

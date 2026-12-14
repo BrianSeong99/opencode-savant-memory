@@ -1,0 +1,194 @@
+{
+ "cards": {
+  "china": 9390,
+  "greece": 1213,
+  "india": 2068,
+  "korea": 902
+ },
+ "anchors_matched": {
+  "china->greece": 1,
+  "china->korea": 3,
+  "greece->china": 38,
+  "greece->india": 7,
+  "greece->korea": 14,
+  "india->china": 78,
+  "india->greece": 20,
+  "india->korea": 27,
+  "korea->china": 120,
+  "korea->greece": 1,
+  "korea->india": 2
+ },
+ "decoy_anchors_matched_sample": {
+  "greece->china": 2
+ },
+ "real_anchors_matched_same_sample": {
+  "greece->china": 8,
+  "greece->india": 5,
+  "greece->korea": 2,
+  "india->china": 20,
+  "india->greece": 6,
+  "india->korea": 10,
+  "korea->china": 37
+ },
+ "sample_anchors": 1063,
+ "sample_real_distinct": 80,
+ "sample_decoy_distinct": 2,
+ "anchors_total": 4183,
+ "anchors_with_match": 284,
+ "groups_returned": 885,
+ "groups_passed": 286,
+ "decoy_groups_passed": 2,
+ "pairs": {
+  "china-greece [no known contact]": 43,
+  "china-india [contact possible]": 80,
+  "china-korea [cited]": 129,
+  "china-korea [contact possible]": 12,
+  "greece-india [contact possible]": 28,
+  "greece-korea [no known contact]": 20,
+  "india-korea [contact possible]": 29
+ },
+ "recall": [
+  {
+   "illness": "diabetes",
+   "found": true,
+   "traditions": [
+    "india",
+    "korea"
+   ],
+   "cards_with_name": {
+    "china": 33,
+    "greece": 2,
+    "india": 22,
+    "korea": 3
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "consumption (tuberculosis)",
+   "found": false,
+   "traditions": [],
+   "cards_with_name": {
+    "china": 40,
+    "greece": 11,
+    "india": 2,
+    "korea": 5
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "intermittent fever (malaria)",
+   "found": false,
+   "traditions": [],
+   "cards_with_name": {
+    "china": 157,
+    "greece": 16
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "epilepsy",
+   "found": true,
+   "traditions": [
+    "china",
+    "greece",
+    "india",
+    "korea"
+   ],
+   "cards_with_name": {
+    "china": 117,
+    "greece": 12,
+    "india": 5,
+    "korea": 2
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "jaundice",
+   "found": false,
+   "traditions": [],
+   "cards_with_name": {
+    "china": 7,
+    "greece": 1,
+    "india": 4,
+    "korea": 1
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "leprosy",
+   "found": true,
+   "traditions": [
+    "china",
+    "greece",
+    "india"
+   ],
+   "cards_with_name": {
+    "china": 52,
+    "greece": 3,
+    "india": 12
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "goitre",
+   "found": false,
+   "traditions": [],
+   "cards_with_name": {
+    "china": 21,
+    "greece": 1,
+    "india": 7
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "tetanus",
+   "found": false,
+   "traditions": [],
+   "cards_with_name": {
+    "china": 42,
+    "greece": 3,
+    "india": 2
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "dropsy (ascites)",
+   "found": true,
+   "traditions": [
+    "china",
+    "greece"
+   ],
+   "cards_with_name": {
+    "china": 35,
+    "greece": 11,
+    "india": 11,
+    "korea": 2
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "acute vomiting and purging (cholera-like)",
+   "found": false,
+   "traditions": [],
+   "cards_with_name": {
+    "china": 103,
+    "greece": 5,
+    "india": 1,
+    "korea": 1
+   },
+   "false_alarm_groups": 0
+  },
+  {
+   "illness": "smallpox",
+   "found": false,
+   "traditions": [],
+   "cards_with_name": {
+    "china": 13,
+    "india": 3
+   },
+   "false_alarm_groups": 0
+  }
+ ],
+ "recall_found": 4,
+ "recall_total": 10
+}

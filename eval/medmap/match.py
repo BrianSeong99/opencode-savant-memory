@@ -233,10 +233,10 @@ def check_groups(groups, cards):
     specific = specific_fn(cards)
     passed = []
     for g in groups:
-        ids = [i for i in g.get("cards", []) if i in cards]
+        ids = [i for i in g.get("cards", []) if isinstance(i, str) and i in cards]
         support = {i: [] for i in ids}
-        for s in g.get("shared", []):
-            if not specific(s.get("feature", "")):
+        for s in g.get("shared", []) if isinstance(g.get("shared"), list) else []:
+            if not isinstance(s, dict) or not isinstance(s.get("evidence"), dict) or not specific(str(s.get("feature", ""))):
                 continue
             ev = s.get("evidence", {})
             for i in ids:
@@ -316,7 +316,11 @@ def score():
     res = {"cards": Counter(c["tradition"] for c in cards.values()),
            "anchors_matched": anchored(real, cards), "decoy_anchors_matched_sample": anchored(fake, decoys),
            "real_anchors_matched_same_sample": anchored([g for g in real if g["cards"] and g["cards"][0] in SAMPLE], cards),
-           "sample_anchors": len(SAMPLE), "groups_returned": sum(1 for _ in open(os.path.join(D, "groups_real.jsonl"))),
+           "sample_anchors": len(SAMPLE),
+           "sample_real_distinct": len({g["cards"][0] for g in real if g["cards"] and g["cards"][0] in SAMPLE}),
+           "sample_decoy_distinct": len({g["cards"][0] for g in fake if g["cards"]}),
+           "anchors_total": sum(1 for c in cards.values() if c["tradition"] != "china"),
+           "anchors_with_match": len({g["cards"][0] for g in real if g["cards"]}), "groups_returned": sum(1 for _ in open(os.path.join(D, "groups_real.jsonl"))),
            "groups_passed": len(real), "decoy_groups_passed": len(fake),
            "pairs": {f"{p} [{l}]": n for (p, l), n in sorted(pairs.items())},
            "recall": recall, "recall_found": sum(r["found"] for r in recall if r["illness"] != "smallpox"),

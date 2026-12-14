@@ -136,3 +136,6 @@ which are already known and which we could not find described anywhere.
   list of alternatives cannot make a common observation look rare.
 - **Chance baseline on a 25% sample:** decoy matching is run on every 4th
   anchor batch, and compared with the real matching on the same anchors.
+- **After the full matching:** the scorer now skips malformed groups (a
+  `shared` entry that is a list instead of an object) instead of crashing.
+  No group that was well formed is scored differently.

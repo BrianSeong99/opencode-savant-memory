@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What four medical traditions saw in the same illnesses</title>
+<meta name="description" content="A pixel-art replay of AI agents reading 21 classical medical books from China, Korea, India and the Greco-Roman world, 11.4 million tokens in all. They write one card per illness with only what the physician observed, then one long-context model matches the cards with the disease names hidden, and the matches are checked against a chance baseline. Ends with side-by-side quotes in the original Chinese, Greek and English. Play, pause and scrub.">
+<style>
+  body { margin: 0; background: #0d0f14; color: #cfd6e4; font-family: ui-monospace, Menlo, Consolas, monospace; display: flex; flex-direction: column; align-items: center; min-height: 100vh; }
+  canvas { width: min(100vw, 1280px); height: auto; display: block; }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 10px; width: min(100vw, 1280px); box-sizing: border-box; }
+  button { background: #252c3d; color: #cfd6e4; border: 1px solid #3a4460; padding: 6px 14px; font: inherit; cursor: pointer; }
+  input[type=range] { flex: 1; }
+  .note { font-size: 13px; line-height: 1.5; opacity: .8; padding: 0 12px 18px; width: min(100vw, 1280px); box-sizing: border-box; margin: 0; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1280" height="720"></canvas>
+<div class="bar" id="bar"><button id="play">Pause</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position"><span id="clock"></span></div>
+<p class="note" id="note"></p>
+<script>
+const DATA = {"traditions": [{"key": "greece", "label": "GREECE AND ROME", "color": "#4cc9f0", "tokens": 1515837, "parts": 153, "cards": 1213, "start": 0.020588235294117647, "end": 0.3235294117647059, "readers": 3}, {"key": "india", "label": "INDIA", "color": "#ff9f1c", "tokens": 3016156, "parts": 265, "cards": 2068, "start": 0.24705882352941178, "end": 0.65, "readers": 3}, {"key": "china", "label": "CHINA", "color": "#ff5d8f", "tokens": 6268045, "parts": 239, "cards": 9390, "start": 0.6470588235294118, "end": 1.0, "readers": 3}, {"key": "korea", "label": "KOREA", "color": "#b794f6", "tokens": 578825, "parts": 23, "cards": 902, "start": 0.0, "end": 0.052941176470588235, "readers": 2}], "books": 21, "total_tokens": 11378863, "cards": 13573, "card_tokens": 507100, "pairs": [{"a": "korea", "b": "china", "real": 123, "color": "#b794f6", "contact": "CITES IT IN 91% OF MATCHES"}, {"a": "india", "b": "china", "real": 78, "color": "#ff9f1c", "contact": "POSSIBLE (BUDDHISM)"}, {"a": "greece", "b": "china", "real": 39, "color": "#4cc9f0", "contact": "NONE KNOWN"}, {"a": "india", "b": "korea", "real": 29, "color": "#ff9f1c", "contact": "POSSIBLE, VIA CHINA"}, {"a": "india", "b": "greece", "real": 27, "color": "#ff9f1c", "contact": "POSSIBLE (AFTER ALEXANDER)"}, {"a": "greece", "b": "korea", "real": 15, "color": "#4cc9f0", "contact": "NONE KNOWN"}], "metric": "DESCRIPTIONS WITH A MATCH IN THE OTHER TRADITION", "findings": [{"headline": "FALLS SUDDENLY, FOAMS AT THE MOUTH, THEN COMES BACK TO HIMSELF.", "items": [{"trad": "greece", "book": "CELSUS, DE MEDICINA", "date": "C. 30 AD", "name": "morbus comitialis", "quote": "A man falls suddenly down, foams at the mouth; then after some time returns to himself, and rises", "cjk": false, "en": "", "font": "DejaVu Serif, serif"}, {"trad": "india", "book": "CHARAKA SAMHITA", "date": "C. 100 AD", "name": "apasmāra", "quote": "Frequent swoons, and frequent accessions of consciousness ; Jutting out of the eyes into prominent relief ; Discordant bewailings ; f Copious discharge of froth from the mouth ; Bending of the neck ;j", "cjk": false, "en": "", "font": "DejaVu Serif, serif"}, {"trad": "china", "book": "QIANJIN YAOFANG", "date": "652 AD", "name": "癫", "quote": "凡癫发则卧地，吐涎沫无知。若强掠起如狂及遗粪者难疗。", "cjk": true, "en": "When an attack comes, the patient lies on the ground, spits foam and knows nothing. If forced up and acting wild, or soiling himself, it is hard to cure.", "font": "Noto Serif CJK TC, Noto Serif CJK SC, serif"}], "shared": ["FALLS SUDDENLY TO THE GROUND", "FOAM OR FROTH AT THE MOUTH", "LOSES AWARENESS, THEN COMES BACK TO HIMSELF"], "label": "FOUND IN ALL FOUR TRADITIONS", "labelColor": "#ffd166", "note": "KOREA'S DONGUIBOGAM TOO"}, {"headline": "THE JAW SLIPS OUT WHEN THE MOUTH IS OPENED TOO WIDE.", "items": [{"trad": "greece", "book": "HIPPOCRATIC WRITINGS", "date": "C. 400 BC", "name": "dislocation of the jaw", "quote": "the bone is never dislocated unless it slip while the mouth is opened wide. It slips, however, the more readily from its ligaments being oblique, supple, and of a yielding nature. The symptoms are : the lower jaw protrudes", "cjk": false, "en": "", "font": "DejaVu Serif, serif"}, {"trad": "china", "book": "QIANJIN YAOFANG", "date": "652 AD", "name": "失欠颊车蹉", "quote": "治失欠、颊车蹉开张不合方。 一人以手指牵其颐，以渐推之，则复入矣。", "cjk": true, "en": "For a jaw slipped out from yawning, gaping and unable to close: one person pulls the chin with his fingers and pushes it gradually, and it goes back in.", "font": "Noto Serif CJK TC, Noto Serif CJK SC, serif"}], "shared": ["THE JAW IS OUT OF PLACE", "THE MOUTH CANNOT BE SHUT", "IT HAPPENS WHEN THE MOUTH IS OPENED WIDE, AS IN YAWNING"], "label": "NO KNOWN CONTACT", "labelColor": "#7ef0c4", "note": "BOTH PUT IT BACK WITH FINGERS ON THE CHIN"}, {"headline": "THE NOSE COLLAPSES. FINGERS AND LIMBS ARE LOST.", "items": [{"trad": "greece", "book": "ARETAEUS", "date": "C. 150 AD", "name": "elephantiasis", "quote": "Sometimes, too, certain of the members of the patient will die, so as to drop off, such as the nose, the fingers, the feet, the privy parts, and the whole hands", "cjk": false, "en": "", "font": "DejaVu Serif, serif"}, {"trad": "china", "book": "QIANJIN YIFANG", "date": "682 AD", "name": "癞病", "quote": "若食人肝，眉睫堕落；若食人心，遍身生疮；若食人肺，鼻柱崩倒、鼻中生息肉", "cjk": true, "en": "If it eats the liver, the eyebrows and lashes fall out; if the heart, sores cover the body; if the lungs, the bridge of the nose collapses and flesh grows inside the nose.", "font": "Noto Serif CJK TC, Noto Serif CJK SC, serif"}], "shared": ["THE NOSE IS DESTROYED", "FINGERS OR LIMBS ARE LOST", "ULCERS OR SORES OVER THE BODY"], "label": "NO KNOWN CONTACT", "labelColor": "#7ef0c4", "note": "ABOUT 500 YEARS APART"}], "controls": {"sample": 1063, "real": 80, "chance": 2, "known": 4, "knownTotal": 10, "quotes": "13,573 KEPT, 435 DROPPED"}, "note": "A replay of a real run. Agents on SubQ Savant read 21 classical medical books from China, Korea, India and the Greco-Roman world (11.4 million tokens) in 680 requests and wrote one card per illness with only what the physician observed. One long-context request then held every card, with disease names hidden, and matched descriptions across traditions. Matches count only if each card shares three uncommon observations, and the same matching run on shuffled cards gives the chance rate. Quotes are checked word for word against the books. A study of old texts, not medical advice."};
+const W = 320, H = 180, S = 4, buf = document.createElement('canvas'); buf.width = W; buf.height = H;
+const g = buf.getContext('2d'), out = document.getElementById('c'), o = out.getContext('2d');
+const FONT = {A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'65555',O:'25552',P:'65644',Q:'25563',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247',
+  0:'75557',1:'26227',2:'61247',3:'61216',4:'55711',5:'74616',6:'34757',7:'71222',8:'75757',9:'75716','.':'00002',',':'00024',':':'02020','-':'00700','/':'11244','+':'02720','!':'22202','?':'61202','%':'51245','$':'36236','(':'24442',')':'21112',"'":'22000','=':'07070','>':'42124','<':'12421','_':'00007','#':'57575','~':'01152','*':'05250','"':'55000'};
+function txt(s, x, y, c, k = 1) { g.fillStyle = c; s = String(s).toUpperCase(); for (let i = 0; i < s.length; i++) { const d = FONT[s[i]]; if (!d) continue; for (let r = 0; r < 5; r++) { const v = +d[r]; for (let b = 0; b < 3; b++) if (v & (4 >> b)) g.fillRect(x + (i * 4 + b) * k, y + r * k, k, k); } } }
+const tw = (s, k = 1) => String(s).length * 4 * k - k;
+const ctr = (s, cx, y, c, k = 1) => txt(s, Math.round(cx - tw(s, k) / 2), y, c, k);
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
+const ease = p => { p = Math.min(1, Math.max(0, p)); return p * p * (3 - 2 * p); };
+const fmt = n => n.toLocaleString('en-US');
+const BG = '#0d0f14', INK = '#cfd6e4', DIM = '#8791a8', WHITE = '#ffffff';
+const T = DATA.traditions, BYKEY = Object.fromEntries(T.map(t => [t.key, t]));
+// Places on the map, roughly west to east.
+const BOX = { greece: [8, 30, 74, 64], india: [92, 104, 82, 50], china: [184, 30, 74, 64], korea: [266, 30, 48, 60] };
+const LOG = [100, 40, 66, 40];
+const INTRO = 5, READ = 16, MATCH = 9, FIND = 7.5 * DATA.findings.length, CLOSE = 9;
+const DURATION = INTRO + READ + MATCH + FIND + CLOSE;
+
+// Overlay text at full resolution (for Chinese, Greek and long English quotes), queued and drawn after the pixel layer is scaled up.
+let hi = [];
+const HI = (s, x, y, size, color, opts = {}) => hi.push({ s, x, y, size, color, ...opts });
+function wrap(s, maxW, size, font) {
+  o.font = `${size}px ${font}`; const outL = []; let line = '';
+  const cjk = /[　-鿿가-힯]/.test(s);
+  const tokens = cjk ? [...s] : s.split(/(\s+)/);
+  for (const t of tokens) { const test = line + t; if (o.measureText(test).width > maxW && line.trim()) { outL.push(line.trim()); line = t.trimStart(); } else line = test; }
+  if (line.trim()) outL.push(line.trim());
+  return outL;
+}
+
+function sprite(x, y, c, frame, reading) {
+  x = Math.round(x); y = Math.round(y);
+  R(x - 2, y + 7, 5, 1, 'rgba(0,0,0,.4)');
+  R(x - 2, y + 4, 5, 3, c); R(x - 1, y, 3, 4, '#f1c9a5'); R(x - 1, y - 1, 3, 1, '#3b2f2f');
+  if (reading) { const f = (frame >> 2) & 1; R(x - 2, y + 4, 5, 2, '#e9e4d4'); R(x - 1 + f, y + 5, 2, 1, '#9a9484'); }
+}
+
+function region(t, alpha, frame, prog) {
+  const [x, y, w, h] = BOX[t.key];
+  g.globalAlpha = alpha;
+  R(x, y, w, h, '#151a24'); R(x, y, w, 1, t.color); R(x, y + h - 1, w, 1, '#2a3144'); R(x, y, 1, h, '#2a3144'); R(x + w - 1, y, 1, h, '#2a3144');
+  txt(t.label, x + 3, y + 3, t.color);
+  txt((t.tokens / 1e6).toFixed(1) + 'M TOKENS', x + 3, y + 10, DIM);
+  // shelves of books, lit as they are read
+  const nb = t.parts, cols = Math.max(1, Math.floor((w - 6) / 3)), done = Math.round(nb * prog);
+  for (let i = 0; i < nb; i++) { const cx = x + 3 + (i % cols) * 3, cy = y + 18 + Math.floor(i / cols) * 4; if (cy > y + h - 26) break; R(cx, cy, 2, 3, i < done ? t.color : '#2e3546'); }
+  const reading = prog > 0 && prog < 1;
+  for (let k = 0; k < t.readers; k++) sprite(x + 8 + k * 10, y + h - 21, t.color, frame + k * 3, reading);
+  txt(fmt(Math.round(t.cards * prog)) + ' CARDS', x + w - 3 - tw(fmt(Math.round(t.cards * prog)) + ' CARDS'), y + h - 8, prog > 0 ? WHITE : DIM);
+  g.globalAlpha = 1;
+}
+
+function logBox(n, alpha, label) {
+  const [x, y, w, h] = LOG; g.globalAlpha = alpha;
+  R(x, y, w, h, '#1b2131'); R(x, y, w, 1, '#7ef0c4'); R(x, y + h - 1, w, 1, '#7ef0c4');
+  ctr(label || 'SHARED CARD LOG', x + w / 2, y + 4, '#7ef0c4');
+  ctr(fmt(n), x + w / 2, y + 14, WHITE, 2);
+  ctr('CARDS', x + w / 2, y + 28, DIM);
+  g.globalAlpha = 1;
+}
+
+function readScene(tv, frame) {
+  const p = (tv - INTRO) / READ;
+  let total = 0;
+  for (const t of T) {
+    // each tradition's progress follows the order the parts actually finished
+    const prog = Math.min(1, Math.max(0, (p - t.start) / Math.max(0.02, t.end - t.start)));
+    region(t, 1, frame, prog); total += Math.round(t.cards * prog);
+    if (prog > 0 && prog < 1) {
+      const [x, y, w, h] = BOX[t.key];
+      for (let k = 0; k < 4; k++) {
+        const q = ((tv * 0.9 + k * 0.25 + t.key.length * 0.13) % 1);
+        const sx = x + w / 2, sy = y + h / 2, ex = LOG[0] + LOG[2] / 2, ey = LOG[1] + LOG[3] / 2;
+        R(sx + (ex - sx) * q - 1, sy + (ey - sy) * q - 1 - Math.sin(q * Math.PI) * 10, 3, 2, t.color);
+      }
+    }
+  }
+  logBox(total, 1);
+  ctr('SAVANT READS EVERY PAGE, 9 PARTS AT A TIME, AND WRITES ONE CARD', 160, 160, INK);
+  ctr('PER ILLNESS: ONLY WHAT THE PHYSICIAN SAW, WITH AN EXACT QUOTE.', 160, 168, DIM);
+}
+
+function matchScene(tv, frame) {
+  const s = tv - (INTRO + READ);
+  for (const t of T) if (t.key !== 'india') region(t, 0.18, frame, 1);
+  const grow = ease(s / 1.0), [lx, ly, lw, lh] = LOG;
+  const bx = lx - 24 * grow, by = ly - 10 * grow, bw = lw + 48 * grow, bh = lh + 4 * grow;
+  R(bx, by, bw, bh, '#1b2131'); R(bx, by, bw, 1, '#ffd166'); R(bx, by + bh - 1, bw, 1, '#ffd166');
+  ctr('ONE PROMPT', bx + bw / 2, by + 4, '#ffd166');
+  ctr(fmt(DATA.cards) + ' CARDS', bx + bw / 2, by + 13, WHITE, 2);
+  ctr((DATA.card_tokens / 1e6).toFixed(1) + 'M TOKENS, NAMES HIDDEN', bx + bw / 2, by + 28, INK);
+  // one row per pair of traditions: matched descriptions, and whether the two had contact
+  const x0 = 34, y0 = 96;
+  if (s > 1.6) { txt('PAIR OF TRADITIONS', x0, y0, DIM); txt('MATCHED', x0 + 120, y0, DIM); txt('CONTACT BEFORE THE LATER BOOK', x0 + 158, y0, DIM); R(x0, y0 + 7, 228, 1, '#2a3144'); }
+  DATA.pairs.forEach((pr, k) => {
+    const q = ease((s - 2 - k * 0.45) / 0.4); if (q <= 0) return;
+    g.globalAlpha = q; const y = y0 + 11 + k * 9;
+    txt(BYKEY[pr.a].label.split(' ')[0], x0, y, BYKEY[pr.a].color); txt('-', x0 + 46, y, DIM); txt(BYKEY[pr.b].label.split(' ')[0], x0 + 54, y, BYKEY[pr.b].color);
+    const n = String(pr.real); txt(n, x0 + 150 - tw(n), y, WHITE);
+    txt(pr.contact, x0 + 158, y, pr.contact.startsWith('NONE') ? '#7ef0c4' : pr.contact.startsWith('CITES') ? '#ff9db5' : INK);
+    g.globalAlpha = 1;
+  });
+  ctr('SAVANT MATCHES CARDS BY WHAT WAS SEEN, NOT BY NAME.', 160, 160, INK);
+  if (s > 5) ctr('MATCHED = DESCRIPTIONS WITH A PARTNER THAT PASSES THE RULES', 160, 168, DIM);
+}
+
+function findingScene(tv, frame) {
+  const s = tv - (INTRO + READ + MATCH), i = Math.min(DATA.findings.length - 1, Math.floor(s / 7.5)), f = DATA.findings[i], local = s - i * 7.5;
+  const a = Math.min(1, local / 0.5, (7.5 - local) / 0.4);
+  g.globalAlpha = a;
+  ctr(`FINDING ${i + 1} OF ${DATA.findings.length}`, 160, 4, DIM);
+  ctr(f.headline, 160, 12, WHITE);
+  const n = f.items.length, colW = n === 2 ? 148 : 100, gap = n === 2 ? 8 : 5, x0 = (W - (n * colW + (n - 1) * gap)) / 2;
+  f.items.forEach((it, j) => {
+    const t = BYKEY[it.trad], x = x0 + j * (colW + gap), y = 24;
+    R(x, y, colW, 96, '#151a24'); R(x, y, colW, 1, t.color);
+    txt(t.label, x + 3, y + 3, t.color); txt(it.book, x + 3, y + 10, INK); txt(it.date, x + 3, y + 17, DIM);
+    HI(it.name, (x + 3) * S, (y + 26) * S, 30, '#ffffff', { font: it.font });
+    HI(it.quote, (x + 3) * S, (y + 40) * S, it.cjk ? 22 : 19, '#d6dceb', { font: it.font, maxW: (colW - 6) * S, lines: it.en ? 3 : 7 });
+    if (it.en) { txt('IN ENGLISH', x + 3, y + 62, DIM); HI(it.en, (x + 3) * S, (y + 69) * S, 18, '#aab3c8', { font: 'DejaVu Sans, sans-serif', maxW: (colW - 6) * S, lines: 4 }); }
+  });
+  R(20, 124, 280, 1, '#2a3144');
+  txt('SHARED OBSERVATIONS', 22, 128, '#ffd166');
+  f.shared.slice(0, 4).forEach((x, j) => txt('- ' + x, 22, 136 + j * 7, INK));
+  const lab = f.label, col = f.labelColor; txt(lab, W - 22 - tw(lab), 128, col);
+  if (f.note) txt(f.note, W - 22 - tw(f.note), 136, DIM);
+  g.globalAlpha = 1;
+}
+
+function closeScene(tv) {
+  const s = tv - (INTRO + READ + MATCH + FIND), c = DATA.controls;
+  const at = (k, fn) => { if (s > 0.3 + k * 0.8) { g.globalAlpha = Math.min(1, (s - 0.3 - k * 0.8) / 0.4); fn(); g.globalAlpha = 1; } };
+  at(0, () => ctr('HOW WE KNOW THE MATCHES ARE NOT LUCK', 160, 14, WHITE, 1));
+  at(1, () => { ctr(`${c.real} OF ${c.sample} SAMPLED DESCRIPTIONS FOUND A MATCH`, 160, 34, '#7ef0c4'); ctr(`${c.chance} OF ${c.sample} WHEN THE OBSERVATIONS WERE SHUFFLED`, 160, 43, '#ff9db5'); });
+  at(2, () => ctr(`NAMES HIDDEN, YET IT REDISCOVERED ${c.known} OF ${c.knownTotal} PAIRINGS HISTORIANS ACCEPT`, 160, 60, INK));
+  at(3, () => ctr(`QUOTES CHECKED WORD FOR WORD: ${c.quotes}`, 160, 72, INK));
+  at(4, () => ctr(`${(DATA.total_tokens / 1e6).toFixed(1)}M TOKENS OF SOURCE TEXT, ${(DATA.total_tokens / 4194304).toFixed(1)}X SAVANT'S WINDOW`, 160, 92, '#ffd166'));
+  at(5, () => ctr('BUILT ON SUBQ SAVANT. CODE, CARDS AND CHECKS ARE IN THE REPO.', 160, 150, DIM));
+  at(5, () => ctr('A STUDY OF OLD TEXTS, NOT MEDICAL ADVICE.', 160, 159, DIM));
+}
+
+function intro(tv) {
+  const a = Math.min(1, tv / 0.6, (INTRO - tv) / 0.4);
+  g.globalAlpha = a;
+  ctr('FOUR MEDICAL TRADITIONS.', 160, 30, WHITE, 2);
+  ctr('WHAT DID THEY ALL SEE?', 160, 46, WHITE, 2);
+  ctr(`${DATA.books} BOOKS FROM CHINA, KOREA, INDIA AND THE GRECO-ROMAN WORLD`, 160, 74, INK);
+  ctr(`${(DATA.total_tokens / 1e6).toFixed(1)} MILLION TOKENS. ${(DATA.total_tokens / 4194304).toFixed(1)}X THE MODEL'S WINDOW.`, 160, 84, INK);
+  ctr('SAVANT READS ALL OF IT. THEN ONE PROMPT COMPARES IT.', 160, 104, '#7ef0c4');
+  ctr('DISEASE NAMES HIDDEN, SO IT MUST MATCH ON WHAT WAS OBSERVED.', 160, 113, '#7ef0c4');
+  g.globalAlpha = 1;
+}
+
+function draw(tv) {
+  const frame = Math.floor(tv * 12); hi = [];
+  R(0, 0, W, H, BG);
+  if (tv < INTRO) intro(tv);
+  else if (tv < INTRO + READ) readScene(tv, frame);
+  else if (tv < INTRO + READ + MATCH) matchScene(tv, frame);
+  else if (tv < INTRO + READ + MATCH + FIND) findingScene(tv, frame);
+  else closeScene(tv);
+  o.imageSmoothingEnabled = false; o.drawImage(buf, 0, 0, out.width, out.height);
+  for (const h of hi) {
+    const font = h.font || 'Noto Sans CJK SC, Noto Sans, DejaVu Sans, sans-serif';
+    o.globalAlpha = g.globalAlpha; o.fillStyle = h.color; o.textBaseline = 'top';
+    const lines = h.maxW ? wrap(h.s, h.maxW, h.size, font) : [h.s];
+    o.font = `${h.size}px ${font}`;
+    lines.slice(0, h.lines || 99).forEach((l, j) => o.fillText(j === (h.lines || 99) - 1 && lines.length > h.lines ? l + ' …' : l, h.x, h.y + j * h.size * 1.3));
+  }
+  o.globalAlpha = 1;
+}
+window.draw = draw; window.DURATION = DURATION;
+if (new URLSearchParams(location.search).has('rec')) { document.getElementById('bar').remove(); document.getElementById('note').remove(); draw(0); }
+else {
+  const play = document.getElementById('play'), seek = document.getElementById('seek'), clock = document.getElementById('clock');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = calm ? DURATION - 0.1 : 0, playing = !calm, last = performance.now();
+  if (calm) play.textContent = 'Replay';
+  const tick = now => { if (playing) { t += (now - last) / 1000; if (t >= DURATION) { t = DURATION - 0.01; playing = false; play.textContent = 'Replay'; } seek.value = Math.round(t / DURATION * 1000); } last = now; draw(t); clock.textContent = t.toFixed(0) + 's / ' + DURATION.toFixed(0) + 's'; requestAnimationFrame(tick); };
+  play.onclick = () => { if (t >= DURATION - 0.02) t = 0; playing = !playing; play.textContent = playing ? 'Pause' : 'Play'; };
+  seek.oninput = () => { t = seek.value / 1000 * DURATION; playing = false; play.textContent = 'Play'; };
+  document.getElementById('note').textContent = DATA.note;
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
