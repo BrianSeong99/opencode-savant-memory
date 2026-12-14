@@ -120,3 +120,19 @@ which are already known and which we could not find described anywhere.
   characters, Savant's low reasoning effort for extraction (full effort for
   matching), and an instruction to card every illness that has its own
   heading. These were fixed before the full extraction began.
+- **Matching in anchored batches (fixed after a test on 849 cards, before the
+  full matching):** one request with every card returned only about 15
+  groups, because most of the output budget went on reasoning. So every
+  matching request still carries every card, and asks for partners of 80
+  "anchor" cards from Greece, Korea and India (Greece first). China is
+  covered as the partner side. Low reasoning effort; medium used the whole
+  budget on reasoning and returned nothing.
+- **Card ids** are random six-letter codes with no tradition letter: in the
+  test, ids like C00279 / K00279 led the matcher to invent partners by
+  swapping the letter. The evidence check caught every such case.
+- **Each card must support three specific features** (as written above); the
+  first scoring code wrongly required every card to support every feature.
+- **"A or B" features** count as present on a card that has A or has B, so a
+  list of alternatives cannot make a common observation look rare.
+- **Chance baseline on a 25% sample:** decoy matching is run on every 4th
+  anchor batch, and compared with the real matching on the same anchors.

@@ -23,6 +23,6 @@ def one(r):
         except Exception as e:
             with open(os.path.join(D, "errors.log"), "a") as f: f.write(f"{p} attempt {attempt}: {e!r}\n")
             time.sleep(30 * (attempt + 1))
-with ThreadPoolExecutor(10) as ex:
+with ThreadPoolExecutor(int(os.environ.get("WORKERS", "9"))) as ex:
     list(ex.map(one, rows))
 print("finished")
