@@ -17,7 +17,7 @@ import csv, glob, html, os, re, subprocess, sys, time, urllib.parse, urllib.requ
 
 RAW = sys.argv[1] if len(sys.argv) > 1 else "./raw"
 OUT = sys.argv[2] if len(sys.argv) > 2 else "./corpus"
-PART_CHARS = 60_000
+PART_CHARS = 30_000
 UA = {"User-Agent": "medmap-corpus/1.0"}
 
 CHINA = {  # file number in TCM-Ancient-Books -> short name

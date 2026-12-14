@@ -1,2 +1,4 @@
 corpus/
+corpus.old/
 runs/
+__pycache__/

@@ -1,12 +1,12 @@
 illness,china,korea,india,greece,expected_absent,note
-diabetes,消渴,消渴,madhumeha;prameha,diabetes (Aretaeus),,sweet urine noted in Indian texts; Aretaeus describes excessive thirst and urine
-consumption (tuberculosis),骨蒸;傳尸;肺勞,勞瘵;虛勞,rajayakshma;shosha,phthisis,,wasting with cough and blood
-intermittent fever (malaria),瘧,瘧,vishama jvara,tertian;quartan fever,,fevers returning on fixed days
-epilepsy,癇;癲,癎,apasmara,sacred disease;epilepsy,,falling fits with foam at the mouth
-jaundice,黃疸,黃疸,kamala,icterus;jaundice;morbus regius,,yellow eyes and skin
-leprosy,癩;大風;癘,大風;癩,kushtha,elephantiasis (Aretaeus),,skin lesions with loss of feeling
-goitre,癭,癭,galaganda,bronchocele (Celsus),,swelling at the front of the neck
-tetanus,痓;痙;破傷風,破傷風,apatanaka;dhanustambha,tetanus;opisthotonos,,spasm bending the body backward after a wound
-dropsy (ascites),水腫;鼓脹,水腫;脹滿,udara;jalodara,dropsy;ascites,,swollen belly with fluid
-acute vomiting and purging (cholera-like),霍亂,霍亂,visuchika,cholera,,sudden vomiting and diarrhoea with cramps
-smallpox,天行發斑瘡;豌豆瘡,痘瘡,masurika,,greece,generally held not to be described in the Hippocratic writings
+diabetes,消渴,消渴,madhumeha;madhu-meha;prameha,diabetes (Aretaeus),,sweet urine noted in Indian texts; Aretaeus describes excessive thirst and urine
+consumption (tuberculosis),骨蒸;傳尸;传尸;肺勞;肺劳;尸注,勞瘵;虛勞;骨蒸,rajayakshma;raja-yakshma;shosha,phthisis,,wasting with cough and blood
+intermittent fever (malaria),瘧;疟,瘧,vishama jvara;vishama-jvara,tertian;quartan,,fevers returning on fixed days
+epilepsy,癇;痫;癲;癫,癎;癇;癲,apasmara,sacred disease;epilepsy;epileptic,,falling fits with foam at the mouth
+jaundice,黃疸;黄疸;黃病;黄病,黃疸;黃病,kamala,icterus;jaundice;morbus regius,,yellow eyes and skin
+leprosy,癩;癞;大風;大风;癘;疠,大風;癩;癘,kushtha;kustha,elephantiasis,,skin lesions with loss of feeling
+goitre,癭;瘿,癭,galaganda;gala-ganda,bronchocele,,swelling at the front of the neck
+tetanus,痓;痙;痉;破傷風;破伤风,破傷風;痓;痙,apatanaka;dhanustambha;dhanush-stambha,tetanus;opisthotonos,,spasm bending the body backward after a wound
+dropsy (ascites),水腫;水肿;鼓脹;鼓胀;水蠱;水蛊,水腫;脹滿;鼓脹,udara;jalodara;jala-udara,dropsy;ascites,,swollen belly with fluid
+acute vomiting and purging (cholera-like),霍亂;霍乱,霍亂,visuchika;vishuchika,cholera,,sudden vomiting and diarrhoea with cramps
+smallpox,天行發斑瘡;天行发斑疮;豌豆瘡;豌豆疮;痘瘡;痘疮,痘瘡;痘疹,masurika,,greece,generally held not to be described in the Hippocratic writings

@@ -108,4 +108,15 @@ which are already known and which we could not find described anywhere.
 
 ## Changes after the first run
 
-(none yet)
+- **Dec 14, during extraction, before any matching:** `answer_key.csv` gained
+  simplified-character and alternate spellings of the same names (黄疸 next to
+  黃疸, madhu-meha next to madhumeha). The Chinese corpus is in simplified
+  characters, so the traditional forms alone could never match. No illness was
+  added or removed.
+- **Clarification of "specific":** a shared feature counts as appearing on a
+  card when that card has a feature containing all of its content words
+  (English words of three or more letters, common function words removed).
+- **Extraction settings found in the pilot:** parts of at most 30,000
+  characters, Savant's low reasoning effort for extraction (full effort for
+  matching), and an instruction to card every illness that has its own
+  heading. These were fixed before the full extraction began.
